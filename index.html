@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>頭痛不投降・頭痛日記</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- html2canvas & jsPDF for Direct PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            violetMain: '#5E4B78',
+            violetDark: '#47365E',
+            violetLight: '#EAE4F2',
+            violetSoft: '#C9BDD9',
+            beigeBg: '#FAF5F0',
+            beigeCard: '#F5EAE0',
+            beigeOdd: '#E8D5C4',
+            brickRed: '#C85A44',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 基礎設定與防水平捲動 */
+    html, body {
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #FAF5F0;
+      color: #2D2636;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* 隱藏捲軸但保留滑動功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 紙本表格專屬樣式 */
+    .paper-sheet {
+      background: #FFFFFF;
+      width: 1120px; /* A4 橫式高解析度比例寬度 */
+      min-width: 1120px;
+      padding: 20px 24px;
+      box-sizing: border-box;
+      color: #2D2636;
+    }
+
+    .paper-title-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border: 2px solid #C85A44;
+      background: #FFFFFF;
+      color: #C85A44;
+      font-size: 22px;
+      font-weight: 900;
+      box-shadow: 3px 3px 0px #D9B99B;
+      margin-right: 8px;
+    }
+
+    .diary-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 11px;
+    }
+
+    .diary-table th,
+    .diary-table td {
+      border: 1px solid #7E6B96;
+      text-align: center;
+      vertical-align: middle;
+      padding: 2px 1px;
+      height: 22px;
+    }
+
+    .diary-table .col-label {
+      width: 155px;
+      text-align: left;
+      padding-left: 8px;
+      padding-right: 4px;
+    }
+
+    .diary-table .section-head {
+      background-color: #5E4B78 !important;
+      color: #FFFFFF !important;
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+
+    .diary-table .sub-label {
+      background-color: #D8CFE3 !important;
+      color: #2D2636 !important;
+      font-weight: 600;
+      padding-left: 14px;
+    }
+
+    .diary-table .legend-cell {
+      background-color: #F5EAE0 !important;
+      color: #2D2636 !important;
+      text-align: left;
+      padding-left: 8px;
+      font-weight: 600;
+      font-size: 10.5px;
+    }
+
+    .diary-table .day-odd {
+      background-color: #EFE0D1 !important;
+    }
+
+    .diary-table .day-even {
+      background-color: #FFFFFF !important;
+    }
+
+    .diary-table .day-header-odd {
+      background-color: #E8D5C4 !important;
+      font-weight: 700;
+    }
+
+    .diary-table .day-header-even {
+      background-color: #FAF5F0 !important;
+      font-weight: 700;
+    }
+
+    .diary-table .day-invalid {
+      background-color: #E5E7EB !important;
+      color: #9CA3AF !important;
+    }
+
+    /* 疼痛數字著色 */
+    .sev-1 { color: #B45309; font-weight: 900; font-size: 12px; }
+    .sev-2 { color: #C2410C; font-weight: 900; font-size: 12px; }
+    .sev-3 { color: #B91C1C; font-weight: 900; font-size: 12.5px; }
+    .check-mark { color: #47365E; font-weight: 900; font-size: 13px; }
+
+    /* 專屬列印樣式：強制 A4 橫式、保留背景色、隱藏非列印元件 */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+
+      html, body {
+        background: #FFFFFF !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      #tab-preview {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .preview-scroll-wrapper {
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #FFFFFF !important;
+      }
+
+      .paper-sheet {
+        width: 100% !important;
+        min-width: 100% !important;
+        padding: 4px 6px !important;
+        margin: 0 auto !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+
+      .diary-table th,
+      .diary-table td {
+        height: 20px !important;
+        font-size: 10.5px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+
+  <!-- 頂部導覽列（列印時隱藏） -->
+  <header class="no-print sticky top-0 z-30 bg-violetMain text-white shadow-md">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-beigeCard text-brickRed font-black text-lg flex items-center justify-center shadow-sm">
+          頭
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight tracking-wide">頭痛日記</h1>
+          <p class="text-[11px] text-violetLight opacity-90">頭痛不投降・提早治療</p>
+        </div>
+      </div>
+
+      <button id="btn-open-settings" type="button"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-violetDark hover:bg-opacity-80 active:scale-95 transition text-xs font-medium">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>基本資料 / 備份</span>
+      </button>
+    </div>
+
+    <!-- 分頁切換列 -->
+    <div class="max-w-lg mx-auto px-4 pb-3">
+      <div class="grid grid-cols-2 bg-violetDark p-1 rounded-xl">
+        <button id="nav-entry" type="button"
+          class="py-2 rounded-lg text-sm font-bold transition bg-beigeBg text-violetMain shadow-sm">
+          ✍️ 手機填寫
+        </button>
+        <button id="nav-preview" type="button"
+          class="py-2 rounded-lg text-sm font-bold transition text-violetLight hover:text-white">
+          📄 紙本預覽 / 匯出 PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 自動儲存 Toast 提示 -->
+  <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="toast-inner" class="bg-violetDark text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <span>✓</span>
+      <span id="toast-msg">已自動儲存</span>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 分頁一：手機填寫模式                                       -->
+  <!-- ========================================================= -->
+  <main id="tab-entry" class="no-print max-w-lg mx-auto px-3.5 pt-4 space-y-4">
+
+    <!-- 1. 月份切換列 -->
+    <section class="bg-white rounded-2xl p-3 shadow-sm border border-beigeOdd flex items-center justify-between">
+      <button id="btn-prev-month" type="button" aria-label="上個月"
+        class="w-10 h-10 rounded-xl bg-beigeCard hover:bg-beigeOdd active:scale-95 flex items-center justify-center text-violetMain font-bold text-lg transition">
+        ‹
+      </button>
+
+      <div class="flex items-center gap-2">
+        <span id="label-current-month" class="text-lg font-black text-violetMain tracking-wide">2026年 12月</span>
+        <button id="btn-today" type="button"
+          class="px-2.5 py-1 rounded-lg bg-violetLight text-violetMain text-xs font-bold active:scale-95 transition">
+          今天
+        </button>
+      </div>
+
+      <button id="btn-next-month" type="button" aria-label="下個月"
+        class="w-10 h-10 rounded-xl bg-beigeCard hover:bg-beigeOdd active:scale-95 flex items-center justify-center text-violetMain font-bold text-lg transition">
+        ›
+      </button>
+    </section>
+
+    <!-- 2. 本月快速統計條 -->
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-beigeOdd">
+      <div class="grid grid-cols-3 gap-2 text-center mb-2.5">
+        <div class="bg-beigeBg rounded-xl py-2 px-1">
+          <div class="text-[11px] text-gray-500 font-medium">頭痛天數</div>
+          <div id="stat-headache-days" class="text-xl font-black text-violetMain">0</div>
+        </div>
+        <div class="bg-beigeBg rounded-xl py-2 px-1">
+          <div class="text-[11px] text-gray-500 font-medium">用藥天數</div>
+          <div id="stat-med-days" class="text-xl font-black text-brickRed">0</div>
+        </div>
+        <div class="bg-beigeBg rounded-xl py-2 px-1">
+          <div class="text-[11px] text-gray-500 font-medium">影響生活</div>
+          <div id="stat-impact-days" class="text-xl font-black text-amber-700">0</div>
+        </div>
+      </div>
+      <div class="flex items-center justify-around text-xs bg-beigeCard/60 rounded-xl py-1.5 px-2 font-medium">
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>小痛 <b id="stat-sev1">0</b> 次</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-orange-600 inline-block"></span>中痛 <b id="stat-sev2">0</b> 次</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-600 inline-block"></span>大痛 <b id="stat-sev3">0</b> 次</span>
+      </div>
+    </section>
+
+    <!-- 3. 1～31 日日期選擇器（網格好點擊、不超出螢幕） -->
+    <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-beigeOdd">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold text-violetMain">選擇日期（點擊填寫）</span>
+        <div class="flex items-center gap-2 text-[10px] text-gray-500">
+          <span class="flex items-center gap-0.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>小</span>
+          <span class="flex items-center gap-0.5"><span class="w-2 h-2 rounded-full bg-orange-600"></span>中</span>
+          <span class="flex items-center gap-0.5"><span class="w-2 h-2 rounded-full bg-red-600"></span>大</span>
+          <span class="flex items-center gap-0.5"><span class="text-violetMain font-bold">💊</span>用藥</span>
+        </div>
+      </div>
+      <div id="day-grid" class="grid grid-cols-7 gap-1.5">
+        <!-- JS 動態產生 1~31 日按鈕 -->
+      </div>
+    </section>
+
+    <!-- 4. 單日填寫表單 -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-beigeOdd space-y-5">
+      <!-- 正在編輯的日期標題 -->
+      <div class="flex items-center justify-between border-b border-beigeOdd pb-3">
+        <button id="btn-prev-day" type="button" class="px-2.5 py-1.5 rounded-lg bg-beigeCard text-violetMain text-xs font-bold active:scale-95">◀ 前一天</button>
+        <div class="text-center">
+          <div id="editing-date-title" class="text-base font-black text-violetMain">12月 17日 (週四)</div>
+          <div id="editing-date-sub" class="text-[11px] text-gray-500">點選按鈕即自動儲存</div>
+        </div>
+        <button id="btn-next-day" type="button" class="px-2.5 py-1.5 rounded-lg bg-beigeCard text-violetMain text-xs font-bold active:scale-95">後一天 ▶</button>
+      </div>
+
+      <!-- (A) 頭痛程度 -->
+      <div class="space-y-2.5">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-5 rounded-full bg-violetMain"></span>
+          <h2 class="text-sm font-bold text-violetMain">頭痛程度</h2>
+        </div>
+        <div class="bg-beigeBg rounded-xl p-2.5 text-[11px] leading-relaxed text-gray-700 space-y-0.5 border border-beigeOdd/70">
+          <div><b class="text-amber-700">1 小痛</b>：如悶脹不適感</div>
+          <div><b class="text-orange-700">2 中痛</b>：明顯感受疼痛，影響到專注力</div>
+          <div><b class="text-red-700">3 大痛</b>：嚴重疼痛，無法做事需休息</div>
+        </div>
+
+        <div id="severity-container" class="space-y-2.5 pt-1">
+          <!-- JS 產生 早上/下午/晚上/睡眠 四個時段 -->
+        </div>
+      </div>
+
+      <!-- (B) 伴隨症狀 -->
+      <div class="space-y-2.5 pt-2 border-t border-beigeCard">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-5 rounded-full bg-violetMain"></span>
+            <h2 class="text-sm font-bold text-violetMain">伴隨症狀（複選打勾 ✓）</h2>
+          </div>
+        </div>
+        <div id="symptoms-container" class="grid grid-cols-2 gap-2">
+          <!-- JS 產生 6 個症狀大按鈕 -->
+        </div>
+      </div>
+
+      <!-- (C) 持續時間（小時） -->
+      <div class="space-y-2.5 pt-2 border-t border-beigeCard">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-5 rounded-full bg-violetMain"></span>
+          <h2 class="text-sm font-bold text-violetMain">持續時間（小時）</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-dur-minus" type="button"
+            class="w-12 h-11 rounded-xl bg-beigeCard hover:bg-beigeOdd text-violetMain font-black text-xl active:scale-95 transition">−</button>
+          <input id="input-duration" type="number" min="0" max="24" step="0.5" placeholder="0"
+            class="flex-1 h-11 text-center text-lg font-black text-violetMain bg-beigeBg border border-beigeOdd rounded-xl focus:outline-none focus:ring-2 focus:ring-violetMain" />
+          <button id="btn-dur-plus" type="button"
+            class="w-12 h-11 rounded-xl bg-beigeCard hover:bg-beigeOdd text-violetMain font-black text-xl active:scale-95 transition">+</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-dur="1" class="dur-quick px-3 py-1.5 rounded-lg bg-beigeBg border border-beigeOdd text-xs font-bold text-violetMain active:scale-95">1h</button>
+          <button type="button" data-dur="2" class="dur-quick px-3 py-1.5 rounded-lg bg-beigeBg border border-beigeOdd text-xs font-bold text-violetMain active:scale-95">2h</button>
+          <button type="button" data-dur="4" class="dur-quick px-3 py-1.5 rounded-lg bg-beigeBg border border-beigeOdd text-xs font-bold text-violetMain active:scale-95">4h</button>
+          <button type="button" data-dur="6" class="dur-quick px-3 py-1.5 rounded-lg bg-beigeBg border border-beigeOdd text-xs font-bold text-violetMain active:scale-95">6h</button>
+          <button type="button" data-dur="8" class="dur-quick px-3 py-1.5 rounded-lg bg-beigeBg border border-beigeOdd text-xs font-bold text-violetMain active:scale-95">8h</button>
+          <button type="button" data-dur="12" class="dur-quick px-3 py-1.5 rounded-lg bg-beigeBg border border-beigeOdd text-xs font-bold text-violetMain active:scale-95">12h</button>
+          <button type="button" data-dur="24" class="dur-quick px-3 py-1.5 rounded-lg bg-beigeBg border border-beigeOdd text-xs font-bold text-violetMain active:scale-95">24h</button>
+          <button type="button" data-dur="" class="dur-quick px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-200 text-xs font-bold text-gray-500 active:scale-95">清除</button>
+        </div>
+      </div>
+
+      <!-- (D) 服用急性藥物 -->
+      <div class="space-y-2.5 pt-2 border-t border-beigeCard">
+        <div class="flex items-center gap-2">
+          <span class="w-1.5 h-5 rounded-full bg-violetMain"></span>
+          <h2 class="text-sm font-bold text-violetMain">服用急性藥物（複選打勾 ✓）</h2>
+        </div>
+        <div id="meds-container" class="grid grid-cols-2 gap-2">
+          <!-- JS 產生 止痛藥 / 其他 -->
+        </div>
+      </div>
+
+      <!-- (E)(F)(G) 單一大型開關按鈕 -->
+      <div class="space-y-2.5 pt-2 border-t border-beigeCard">
+        <button id="toggle-medEffective" type="button"
+          class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 transition active:scale-[0.99]">
+          <div class="text-left">
+            <div class="text-sm font-bold">急性藥物效果</div>
+            <div class="text-[11px] opacity-75">有效，請打勾 ✓</div>
+          </div>
+          <div class="toggle-badge w-8 h-8 rounded-lg flex items-center justify-center font-black text-lg"></div>
+        </button>
+
+        <button id="toggle-impactLife" type="button"
+          class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 transition active:scale-[0.99]">
+          <div class="text-left">
+            <div class="text-sm font-bold">是否影響生活</div>
+            <div class="text-[11px] opacity-75">有影響生活或工作，請打勾 ✓</div>
+          </div>
+          <div class="toggle-badge w-8 h-8 rounded-lg flex items-center justify-center font-black text-lg"></div>
+        </button>
+
+        <button id="toggle-period" type="button"
+          class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 transition active:scale-[0.99]">
+          <div class="text-left">
+            <div class="text-sm font-bold">生理期來的時間</div>
+            <div class="text-[11px] opacity-75">生理期間，請打勾 ✓</div>
+          </div>
+          <div class="toggle-badge w-8 h-8 rounded-lg flex items-center justify-center font-black text-lg"></div>
+        </button>
+      </div>
+
+      <!-- (H) 底部快捷操作 -->
+      <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-beigeOdd">
+        <button id="btn-copy-prev" type="button"
+          class="py-3 px-3 rounded-xl bg-violetLight text-violetMain font-bold text-xs active:scale-95 transition">
+          📋 複製前一天紀錄
+        </button>
+        <button id="btn-clear-day" type="button"
+          class="py-3 px-3 rounded-xl bg-red-50 text-red-700 border border-red-200 font-bold text-xs active:scale-95 transition">
+          🗑️ 清除當日紀錄
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- 分頁二：紙本表格預覽與匯出 PDF 列印模式                     -->
+  <!-- ========================================================= -->
+  <section id="tab-preview" class="hidden max-w-6xl mx-auto px-3.5 pt-4 space-y-4">
+
+    <!-- 操作與匯出按鈕區（列印時隱藏） -->
+    <div class="no-print bg-white rounded-2xl p-4 shadow-sm border border-beigeOdd space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="btn-prev-month-p" type="button" class="w-9 h-9 rounded-xl bg-beigeCard text-violetMain font-bold">‹</button>
+          <span id="label-preview-month" class="text-base font-black text-violetMain">2026年 12月</span>
+          <button id="btn-next-month-p" type="button" class="w-9 h-9 rounded-xl bg-beigeCard text-violetMain font-bold">›</button>
+        </div>
+        <span class="text-xs text-gray-500">手機可左右滑動預覽完整 1～31 日表格</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button id="btn-print-pdf" type="button"
+          class="w-full py-3 px-4 rounded-xl bg-violetMain hover:bg-violetDark text-white font-bold text-sm shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <span>🖨️</span>
+          <span>列印 / 另存 PDF（推薦・字體最清晰）</span>
+        </button>
+        <button id="btn-download-pdf" type="button"
+          class="w-full py-3 px-4 rounded-xl bg-brickRed hover:opacity-90 text-white font-bold text-sm shadow-sm active:scale-[0.98] transition flex items-center justify-center gap-2">
+          <span>⬇️</span>
+          <span id="btn-download-pdf-text">直接下載 PDF 檔案</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 紙本表格捲動預覽區 -->
+    <div class="preview-scroll-wrapper overflow-x-auto bg-white rounded-2xl shadow-md border border-beigeOdd p-2">
+      <div id="printable-sheet" class="paper-sheet mx-auto">
+        <!-- 紙本頂部標題與基本資料 -->
+        <div class="flex items-end justify-between border-b-2 border-violetMain pb-2.5 mb-2.5" style="background: linear-gradient(180deg, #F5EAE0 0%, #FFFFFF 100%); padding: 10px 12px 8px 12px; border-radius: 8px 8px 0 0;">
+          <div class="flex items-center">
+            <span class="paper-title-box">頭</span>
+            <span class="paper-title-box">痛</span>
+            <span class="paper-title-box">日</span>
+            <span class="paper-title-box">記</span>
+            <div class="ml-3">
+              <div class="text-lg font-black text-violetMain tracking-wider">頭痛不投降・提早治療</div>
+              <div class="text-xs text-gray-600 mt-0.5">
+                <span class="mr-3">病人姓名：<b id="p-name" class="text-gray-900 border-b border-gray-400 px-1.5">＿＿＿＿</b></span>
+                <span class="mr-3">病歷號碼：<b id="p-chart" class="text-gray-900 border-b border-gray-400 px-1.5">＿＿＿＿</b></span>
+                <span class="mr-3">主治醫師：<b id="p-doctor" class="text-gray-900 border-b border-gray-400 px-1.5">＿＿＿＿</b></span>
+                <span>日記開始時間：<b id="p-start" class="text-gray-900 border-b border-gray-400 px-1.5">＿＿＿＿</b></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-right">
+            <div id="p-year-month" class="text-xl font-black text-violetMain tracking-widest">2026 年 12 月</div>
+          </div>
+        </div>
+
+        <!-- 紙本 1~31 日完整表格 -->
+        <table class="diary-table">
+          <tbody id="paper-table-body">
+            <!-- JS 動態產生完整紙本表格 -->
+          </tbody>
+        </table>
+
+        <!-- 底部本月統計摘要列 -->
+        <div class="mt-2.5 flex flex-wrap items-center justify-between bg-beigeBg border border-violetSoft rounded-lg px-3 py-2 text-xs">
+          <div class="font-bold text-violetMain">【本月統計摘要】</div>
+          <div class="flex flex-wrap items-center gap-4 font-medium text-gray-800">
+            <span>總頭痛天數：<b id="p-stat-total" class="text-violetMain text-sm">0</b> 天</span>
+            <span>小痛：<b id="p-stat-s1" class="text-amber-700">0</b> 次</span>
+            <span>中痛：<b id="p-stat-s2" class="text-orange-700">0</b> 次</span>
+            <span>大痛：<b id="p-stat-s3" class="text-red-700">0</b> 次</span>
+            <span>服用急性藥物：<b id="p-stat-med" class="text-brickRed text-sm">0</b> 天</span>
+            <span>影響生活：<b id="p-stat-impact" class="text-violetMain text-sm">0</b> 天</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 設定與資料備份 Modal（列印時隱藏）                          -->
+  <!-- ========================================================= -->
+  <div id="modal-settings" class="no-print fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto p-5 space-y-5 shadow-xl">
+      <div class="flex items-center justify-between border-b border-beigeOdd pb-3">
+        <h3 class="text-base font-black text-violetMain">基本資料設定與備份</h3>
+        <button id="btn-close-settings" type="button" class="w-8 h-8 rounded-full bg-beigeCard text-violetMain font-bold">✕</button>
+      </div>
+
+      <!-- 封面基本資料 -->
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-violetMain mb-1">病人姓名</label>
+          <input id="set-name" type="text" placeholder="請輸入姓名"
+            class="w-full px-3 py-2.5 rounded-xl bg-beigeBg border border-beigeOdd text-sm focus:outline-none focus:ring-2 focus:ring-violetMain" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-violetMain mb-1">病歷號碼</label>
+          <input id="set-chart" type="text" placeholder="請輸入病歷號碼"
+            class="w-full px-3 py-2.5 rounded-xl bg-beigeBg border border-beigeOdd text-sm focus:outline-none focus:ring-2 focus:ring-violetMain" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-violetMain mb-1">主治醫師</label>
+          <input id="set-doctor" type="text" placeholder="請輸入主治醫師姓名"
+            class="w-full px-3 py-2.5 rounded-xl bg-beigeBg border border-beigeOdd text-sm focus:outline-none focus:ring-2 focus:ring-violetMain" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-violetMain mb-1">日記開始時間</label>
+          <input id="set-start" type="date"
+            class="w-full px-3 py-2.5 rounded-xl bg-beigeBg border border-beigeOdd text-sm focus:outline-none focus:ring-2 focus:ring-violetMain" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-violetMain mb-1">「其他急性藥物」自訂名稱</label>
+          <input id="set-other-med" type="text" placeholder="例如：英明格、利福全（選填，將顯示於表格）"
+            class="w-full px-3 py-2.5 rounded-xl bg-beigeBg border border-beigeOdd text-sm focus:outline-none focus:ring-2 focus:ring-violetMain" />
+        </div>
+        <button id="btn-save-settings" type="button"
+          class="w-full py-3 rounded-xl bg-violetMain text-white font-bold text-sm active:scale-95 transition">
+          儲存基本資料
+        </button>
+      </div>
+
+      <!-- 資料備份與還原 -->
+      <div class="pt-4 border-t border-beigeOdd space-y-2.5">
+        <div class="text-xs font-bold text-violetMain">資料備份與還原（防止清除快取遺失資料）</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-export-json" type="button"
+            class="py-2.5 px-3 rounded-xl bg-beigeCard text-violetMain font-bold text-xs active:scale-95 transition">
+            📤 匯出備份 (JSON)
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-violetLight text-violetMain font-bold text-xs text-center cursor-pointer active:scale-95 transition">
+            📥 匯入還原備份
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 自訂確認對話框 Modal（取代原生 confirm）                    -->
+  <!-- ========================================================= -->
+  <div id="modal-confirm" class="no-print fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-2xl p-5 space-y-4 shadow-xl text-center">
+      <div id="confirm-title" class="text-base font-black text-violetMain">確認操作</div>
+      <p id="confirm-msg" class="text-xs text-gray-600 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btn-confirm-cancel" type="button" class="py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">取消</button>
+        <button id="btn-confirm-ok" type="button" class="py-2.5 rounded-xl bg-brickRed text-white font-bold text-xs">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 常數與狀態管理
+    // =========================================================
+    const STORAGE_PROFILE_KEY = 'headache_diary_profile_v1';
+    const STORAGE_RECORDS_KEY = 'headache_diary_records_v1';
+
+    const PERIODS = [
+      { key: 'morning', label: '早上' },
+      { key: 'afternoon', label: '下午' },
+      { key: 'evening', label: '晚上' },
+      { key: 'sleep', label: '睡眠' },
+    ];
+
+    const SYMPTOMS = [
+      { key: 'nausea', label: '噁心或嘔吐' },
+      { key: 'photo_phono', label: '怕光/怕吵' },
+      { key: 'unilateral', label: '單側開始' },
+      { key: 'pulsating', label: '搏動性��痛' },
+      { key: 'activity', label: '因活動而加劇' },
+      { key: 'other', label: '其他' },
+    ];
+
+    const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+
+    const today = new Date();
+    let currentYear = today.getFullYear();
+    let currentMonth = today.getMonth() + 1; // 1~12
+    let selectedDay = today.getDate();
+
+    let profile = {
+      name: '',
+      chart: '',
+      doctor: '',
+      startDate: formatDateKey(today.getFullYear(), today.getMonth() + 1, today.getDate()),
+      otherMedName: ''
+    };
+
+    let records = {}; // { "YYYY-MM-DD": { morning:0, afternoon:0, evening:0, sleep:0, symptoms:[], duration:"", meds:[], medEffective:false, impactLife:false, period:false } }
+
+    let confirmCallback = null;
+    let toastTimer = null;
+
+    // =========================================================
+    // 2. 工具函式
+    // =========================================================
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function formatDateKey(y, m, d) {
+      return `${y}-${pad2(m)}-${pad2(d)}`;
+    }
+
+    function getDaysInMonth(y, m) {
+      return new Date(y, m, 0).getDate();
+    }
+
+    function getEmptyRecord() {
+      return {
+        morning: 0,
+        afternoon: 0,
+        evening: 0,
+        sleep: 0,
+        symptoms: [],
+        duration: '',
+        meds: [],
+        medEffective: false,
+        impactLife: false,
+        period: false
+      };
+    }
+
+    function getRecord(dateKey) {
+      if (!records[dateKey]) return getEmptyRecord();
+      return { ...getEmptyRecord(), ...records[dateKey] };
+    }
+
+    function getMaxSeverity(rec) {
+      if (!rec) return 0;
+      return Math.max(rec.morning || 0, rec.afternoon || 0, rec.evening || 0, rec.sleep || 0);
+    }
+
+    function showToast(msg = '已自動儲存') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 1600);
+    }
+
+    function showConfirm(title, msg, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      confirmCallback = onConfirm;
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('modal-confirm').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    // =========================================================
+    // 3. 資料存取 (localStorage)
+    // =========================================================
+    function loadData() {
+      try {
+        const savedProfile = localStorage.getItem(STORAGE_PROFILE_KEY);
+        if (savedProfile) {
+          profile = { ...profile, ...JSON.parse(savedProfile) };
+        }
+        const savedRecords = localStorage.getItem(STORAGE_RECORDS_KEY);
+        if (savedRecords) {
+          records = JSON.parse(savedRecords);
+        }
+      } catch (e) {
+        console.error('讀取本機資料失敗', e);
+      }
+    }
+
+    function saveProfile() {
+      try {
+        localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile));
+      } catch (e) {
+        console.error('儲存基本資料失敗', e);
+      }
+    }
+
+    function saveRecords(toastMsg = '已自動儲存') {
+      try {
+        localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(records));
+        if (toastMsg) showToast(toastMsg);
+      } catch (e) {
+        console.error('儲存紀錄失敗', e);
+      }
+    }
+
+    function updateCurrentDay(updater, toastMsg = '已自動儲存') {
+      const key = formatDateKey(currentYear, currentMonth, selectedDay);
+      const rec = getRecord(key);
+      updater(rec);
+
+      // 判斷是否為完全空白紀錄，若是則刪除 key 以節省空間
+      const isEmpty =
+        !rec.morning && !rec.afternoon && !rec.evening && !rec.sleep &&
+        rec.symptoms.length === 0 &&
+        (rec.duration === '' || rec.duration === null) &&
+        rec.meds.length === 0 &&
+        !rec.medEffective && !rec.impactLife && !rec.period;
+
+      if (isEmpty) {
+        delete records[key];
+      } else {
+        records[key] = rec;
+      }
+
+      saveRecords(toastMsg);
+      renderMonthStats();
+      renderDayGrid();
+      renderDayForm();
+    }
+
+    // =========================================================
+    // 4. 統計計算
+    // =========================================================
+    function calculateMonthStats(y, m) {
+      const days = getDaysInMonth(y, m);
+      let headacheDays = 0;
+      let medDays = 0;
+      let impactDays = 0;
+      let sev1 = 0, sev2 = 0, sev3 = 0;
+
+      for (let d = 1; d <= days; d++) {
+        const rec = records[formatDateKey(y, m, d)];
+        if (!rec) continue;
+        const maxS = getMaxSeverity(rec);
+        if (maxS > 0) headacheDays++;
+        if (rec.meds && rec.meds.length > 0) medDays++;
+        if (rec.impactLife) impactDays++;
+
+        PERIODS.forEach(p => {
+          if (rec[p.key] === 1) sev1++;
+          if (rec[p.key] === 2) sev2++;
+          if (rec[p.key] === 3) sev3++;
+        });
+      }
+      return { headacheDays, medDays, impactDays, sev1, sev2, sev3 };
+    }
+
+    // =========================================================
+    // 5. 渲染手機填寫畫面
+    // =========================================================
+    function renderMonthHeader() {
+      const text = `${currentYear}年 ${pad2(currentMonth)}月`;
+      document.getElementById('label-current-month').textContent = text;
+      document.getElementById('label-preview-month').textContent = text;
+    }
+
+    function renderMonthStats() {
+      const st = calculateMonthStats(currentYear, currentMonth);
+      document.getElementById('stat-headache-days').textContent = st.headacheDays;
+      document.getElementById('stat-med-days').textContent = st.medDays;
+      document.getElementById('stat-impact-days').textContent = st.impactDays;
+      document.getElementById('stat-sev1').textContent = st.sev1;
+      document.getElementById('stat-sev2').textContent = st.sev2;
+      document.getElementById('stat-sev3').textContent = st.sev3;
+    }
+
+    function renderDayGrid() {
+      const container = document.getElementById('day-grid');
+      const days = getDaysInMonth(currentYear, currentMonth);
+      if (selectedDay > days) selectedDay = days;
+
+      const todayKey = formatDateKey(today.getFullYear(), today.getMonth() + 1, today.getDate());
+      let html = '';
+
+      for (let d = 1; d <= days; d++) {
+        const key = formatDateKey(currentYear, currentMonth, d);
+        const rec = records[key];
+        const maxS = getMaxSeverity(rec);
+        const hasMed = rec && rec.meds && rec.meds.length > 0;
+        const isSelected = d === selectedDay;
+        const isToday = key === todayKey;
+
+        let dotHtml = '<span class="w-1.5 h-1.5 rounded-full bg-transparent"></span>';
+        if (maxS === 1) dotHtml = '<span class="w-2 h-2 rounded-full bg-amber-500"></span>';
+        else if (maxS === 2) dotHtml = '<span class="w-2 h-2 rounded-full bg-orange-600"></span>';
+        else if (maxS === 3) dotHtml = '<span class="w-2 h-2 rounded-full bg-red-600"></span>';
+
+        const baseCls = isSelected
+          ? 'bg-violetMain text-white shadow-md scale-[1.03] border-violetMain'
+          : isToday
+            ? 'bg-violetLight/70 text-violetMain border-violetMain/50'
+            : 'bg-beigeBg text-gray-800 border-beigeOdd/60 hover:bg-beigeCard';
+
+        html += `
+          <button type="button" data-day="${d}"
+            class="day-cell flex flex-col items-center justify-center py-1.5 rounded-xl border transition active:scale-95 ${baseCls}">
+            <span class="text-xs font-bold leading-none">${d}</span>
+            <div class="flex items-center justify-center gap-0.5 mt-1 h-2.5">
+              ${dotHtml}
+              ${hasMed ? '<span class="text-[8px] leading-none">💊</span>' : ''}
+            </div>
+          </button>
+        `;
+      }
+
+      container.innerHTML = html;
+      container.querySelectorAll('.day-cell').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedDay = Number(btn.dataset.day);
+          renderDayGrid();
+          renderDayForm();
+        });
+      });
+    }
+
+    function renderDayForm() {
+      const key = formatDateKey(currentYear, currentMonth, selectedDay);
+      const rec = getRecord(key);
+      const dateObj = new Date(currentYear, currentMonth - 1, selectedDay);
+      const weekday = WEEKDAYS[dateObj.getDay()];
+
+      document.getElementById('editing-date-title').textContent = `${currentMonth}月 ${selectedDay}日 (${weekday})`;
+
+      // (A) 頭痛程度 4 時段
+      const sevContainer = document.getElementById('severity-container');
+      sevContainer.innerHTML = PERIODS.map(p => {
+        const val = rec[p.key] || 0;
+        const btns = [
+          { v: 0, text: '無', activeCls: 'bg-gray-600 text-white border-gray-600' },
+          { v: 1, text: '1 小痛', activeCls: 'bg-amber-500 text-white border-amber-500' },
+          { v: 2, text: '2 中痛', activeCls: 'bg-orange-600 text-white border-orange-600' },
+          { v: 3, text: '3 大痛', activeCls: 'bg-red-600 text-white border-red-600' },
+        ].map(opt => {
+          const cls = val === opt.v
+            ? `${opt.activeCls} shadow-sm font-black`
+            : 'bg-beigeBg text-gray-700 border-beigeOdd hover:bg-beigeCard font-medium';
+          return `<button type="button" data-period="${p.key}" data-val="${opt.v}"
+            class="sev-btn flex-1 py-2.5 rounded-xl border text-xs transition active:scale-95 ${cls}">${opt.text}</button>`;
+        }).join('');
+
+        return `
+          <div class="flex items-center gap-2">
+            <div class="w-10 text-xs font-bold text-violetMain shrink-0">${p.label}</div>
+            <div class="flex-1 flex gap-1.5">${btns}</div>
+          </div>
+        `;
+      }).join('');
+
+      sevContainer.querySelectorAll('.sev-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pKey = btn.dataset.period;
+          const v = Number(btn.dataset.val);
+          updateCurrentDay(r => { r[pKey] = v; });
+        });
+      });
+
+      // (B) 伴隨症狀
+      const symContainer = document.getElementById('symptoms-container');
+      symContainer.innerHTML = SYMPTOMS.map(s => {
+        const checked = rec.symptoms.includes(s.key);
+        const cls = checked
+          ? 'bg-violetMain text-white border-violetMain shadow-sm'
+          : 'bg-beigeBg text-gray-700 border-beigeOdd hover:bg-beigeCard';
+        return `
+          <button type="button" data-sym="${s.key}"
+            class="sym-btn flex items-center justify-between px-3 py-3 rounded-xl border text-xs font-bold transition active:scale-95 ${cls}">
+            <span>${s.label}</span>
+            <span class="text-sm font-black">${checked ? '✓' : ''}</span>
+          </button>
+        `;
+      }).join('');
+
+      symContainer.querySelectorAll('.sym-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sKey = btn.dataset.sym;
+          updateCurrentDay(r => {
+            const idx = r.symptoms.indexOf(sKey);
+            if (idx >= 0) r.symptoms.splice(idx, 1);
+            else r.symptoms.push(sKey);
+          });
+        });
+      });
+
+      // (C) 持續時間
+      const durInput = document.getElementById('input-duration');
+      durInput.value = rec.duration === '' || rec.duration === undefined ? '' : rec.duration;
+
+      // (D) 服用急性藥物
+      const otherLabel = profile.otherMedName ? `其他 (${profile.otherMedName})` : '其他';
+      const medItems = [
+        { key: 'painkiller', label: '止痛藥' },
+        { key: 'other_med', label: otherLabel }
+      ];
+      const medsContainer = document.getElementById('meds-container');
+      medsContainer.innerHTML = medItems.map(m => {
+        const checked = rec.meds.includes(m.key);
+        const cls = checked
+          ? 'bg-brickRed text-white border-brickRed shadow-sm'
+          : 'bg-beigeBg text-gray-700 border-beigeOdd hover:bg-beigeCard';
+        return `
+          <button type="button" data-med="${m.key}"
+            class="med-btn flex items-center justify-between px-3 py-3 rounded-xl border text-xs font-bold transition active:scale-95 ${cls}">
+            <span class="truncate pr-1">${m.label}</span>
+            <span class="text-sm font-black shrink-0">${checked ? '✓' : ''}</span>
+          </button>
+        `;
+      }).join('');
+
+      medsContainer.querySelectorAll('.med-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mKey = btn.dataset.med;
+          updateCurrentDay(r => {
+            const idx = r.meds.indexOf(mKey);
+            if (idx >= 0) r.meds.splice(idx, 1);
+            else r.meds.push(mKey);
+          });
+        });
+      });
+
+      // (E)(F)(G) 大型開關
+      updateToggleBtn('toggle-medEffective', rec.medEffective);
+      updateToggleBtn('toggle-impactLife', rec.impactLife);
+      updateToggleBtn('toggle-period', rec.period);
+    }
+
+    function updateToggleBtn(id, isChecked) {
+      const el = document.getElementById(id);
+      const badge = el.querySelector('.toggle-badge');
+      if (isChecked) {
+        el.className = 'w-full flex items-center justify-between p-3.5 rounded-xl border-2 transition active:scale-[0.99] bg-violetMain text-white border-violetMain shadow-sm';
+        badge.className = 'toggle-badge w-8 h-8 rounded-lg flex items-center justify-center font-black text-lg bg-white text-violetMain';
+        badge.textContent = '✓';
+      } else {
+        el.className = 'w-full flex items-center justify-between p-3.5 rounded-xl border-2 transition active:scale-[0.99] bg-beigeBg text-gray-800 border-beigeOdd hover:bg-beigeCard';
+        badge.className = 'toggle-badge w-8 h-8 rounded-lg flex items-center justify-center font-black text-lg bg-white border border-beigeOdd text-transparent';
+        badge.textContent = '✓';
+      }
+    }
+
+    // =========================================================
+    // 6. 渲染紙本預覽表格（1～31 日完整還原）
+    // =========================================================
+    function renderPaperPreview() {
+      document.getElementById('p-name').textContent = profile.name || '＿＿＿＿';
+      document.getElementById('p-chart').textContent = profile.chart || '＿＿＿＿';
+      document.getElementById('p-doctor').textContent = profile.doctor || '＿＿＿＿';
+      document.getElementById('p-start').textContent = profile.startDate || '＿＿＿＿';
+      document.getElementById('p-year-month').textContent = `${currentYear} 年 ${pad2(currentMonth)} 月`;
+
+      const daysInMonth = getDaysInMonth(currentYear, currentMonth);
+      const tbody = document.getElementById('paper-table-body');
+
+      // 輔助：產生 1~31 日儲存格
+      function buildDayCells(renderFn) {
+        let cells = '';
+        for (let d = 1; d <= 31; d++) {
+          const isValid = d <= daysInMonth;
+          const cls = !isValid ? 'day-invalid' : (d % 2 === 1 ? 'day-odd' : 'day-even');
+          const rec = isValid ? records[formatDateKey(currentYear, currentMonth, d)] : null;
+          cells += `<td class="${cls}">${isValid ? renderFn(rec, d) : ''}</td>`;
+        }
+        return cells;
+      }
+
+      let html = '';
+
+      // 1. 日期列
+      html += `<tr><th class="col-label section-head">日期</th>`;
+      for (let d = 1; d <= 31; d++) {
+        const isValid = d <= daysInMonth;
+        const cls = !isValid ? 'day-invalid' : (d % 2 === 1 ? 'day-header-odd' : 'day-header-even');
+        html += `<th class="${cls}">${d}</th>`;
+      }
+      html += `</tr>`;
+
+      // 2. 頭痛程度標題 + 說明列
+      html += `
+        <tr>
+          <th class="col-label section-head">頭痛程度</th>
+          <td colspan="31" class="legend-cell">
+            <span class="text-amber-700 font-black">1 小痛</span> (如：悶脹不適感)　　
+            <span class="text-orange-700 font-black">2 中痛</span> (如：明顯感受疼痛，影響到專注力)　　
+            <span class="text-red-700 font-black">3 大痛</span> (如：嚴重疼痛，無法做事需休息)
+          </td>
+        </tr>
+      `;
+
+      // 3. 早上 / 下午 / 晚上 / 睡眠
+      PERIODS.forEach(p => {
+        html += `<tr><td class="col-label sub-label">${p.label}</td>`;
+        html += buildDayCells(rec => {
+          const v = rec ? rec[p.key] : 0;
+          if (!v) return '';
+          return `<span class="sev-${v}">${v}</span>`;
+        });
+        html += `</tr>`;
+      });
+
+      // 4. 伴隨症狀標題列
+      html += `
+        <tr>
+          <th class="col-label section-head">伴隨症狀</th>
+          <td colspan="31" class="legend-cell">（請打勾 ✓）</td>
+        </tr>
+      `;
+
+      // 5. 6 項伴隨症狀
+      SYMPTOMS.forEach(s => {
+        html += `<tr><td class="col-label sub-label">${s.label}</td>`;
+        html += buildDayCells(rec => (rec && rec.symptoms && rec.symptoms.includes(s.key)) ? '<span class="check-mark">✓</span>' : '');
+        html += `</tr>`;
+      });
+
+      // 6. 持續時間（小時）
+      html += `<tr><th class="col-label section-head">持續時間（小時）</th>`;
+      html += buildDayCells(rec => (rec && rec.duration !== '' && rec.duration !== undefined) ? `<b>${rec.duration}</b>` : '');
+      html += `</tr>`;
+
+      // 7. 服用急性藥物標題列
+      html += `
+        <tr>
+          <th class="col-label section-head">服用急性藥物</th>
+          <td colspan="31" class="legend-cell">（請打勾 ✓）</td>
+        </tr>
+      `;
+
+      // 8. 止痛藥 / 其他
+      const otherMedText = profile.otherMedName ? `其他：${profile.otherMedName}` : '其他＿＿＿＿';
+      html += `<tr><td class="col-label sub-label">止痛藥</td>`;
+      html += buildDayCells(rec => (rec && rec.meds && rec.meds.includes('painkiller')) ? '<span class="check-mark">✓</span>' : '');
+      html += `</tr>`;
+
+      html += `<tr><td class="col-label sub-label">${otherMedText}</td>`;
+      html += buildDayCells(rec => (rec && rec.meds && rec.meds.includes('other_med')) ? '<span class="check-mark">✓</span>' : '');
+      html += `</tr>`;
+
+      // 9. 急性藥物效果
+      html += `<tr><th class="col-label section-head">急性藥物效果<span class="font-normal text-[9.5px] block">（有效，請打勾 ✓）</span></th>`;
+      html += buildDayCells(rec => (rec && rec.medEffective) ? '<span class="check-mark">✓</span>' : '');
+      html += `</tr>`;
+
+      // 10. 是否影響生活
+      html += `<tr><th class="col-label section-head">是否影響生活<span class="font-normal text-[9.5px] block">（請打勾 ✓）</span></th>`;
+      html += buildDayCells(rec => (rec && rec.impactLife) ? '<span class="check-mark">✓</span>' : '');
+      html += `</tr>`;
+
+      // 11. 生理期來的時間
+      html += `<tr><th class="col-label section-head">生理期來的時間<span class="font-normal text-[9.5px] block">（請打勾 ✓）</span></th>`;
+      html += buildDayCells(rec => (rec && rec.period) ? '<span class="check-mark">✓</span>' : '');
+      html += `</tr>`;
+
+      tbody.innerHTML = html;
+
+      // 底部統計摘要
+      const st = calculateMonthStats(currentYear, currentMonth);
+      document.getElementById('p-stat-total').textContent = st.headacheDays;
+      document.getElementById('p-stat-s1').textContent = st.sev1;
+      document.getElementById('p-stat-s2').textContent = st.sev2;
+      document.getElementById('p-stat-s3').textContent = st.sev3;
+      document.getElementById('p-stat-med').textContent = st.medDays;
+      document.getElementById('p-stat-impact').textContent = st.impactDays;
+    }
+
+    // =========================================================
+    // 7. 月份與日期切換邏輯
+    // =========================================================
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth < 1) {
+        currentMonth = 12;
+        currentYear--;
+      } else if (currentMonth > 12) {
+        currentMonth = 1;
+        currentYear++;
+      }
+      const maxD = getDaysInMonth(currentYear, currentMonth);
+      if (selectedDay > maxD) selectedDay = maxD;
+      renderAll();
+    }
+
+    function changeDay(delta) {
+      const d = new Date(currentYear, currentMonth - 1, selectedDay + delta);
+      currentYear = d.getFullYear();
+      currentMonth = d.getMonth() + 1;
+      selectedDay = d.getDate();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderMonthHeader();
+      renderMonthStats();
+      renderDayGrid();
+      renderDayForm();
+      renderPaperPreview();
+    }
+
+    // =========================================================
+    // 8. 匯出 PDF（html2canvas + jsPDF）
+    // =========================================================
+    async function exportDirectPDF() {
+      const btn = document.getElementById('btn-download-pdf');
+      const btnText = document.getElementById('btn-download-pdf-text');
+      const sheet = document.getElementById('printable-sheet');
+
+      if (!window.html2canvas || !window.jspdf) {
+        showToast('PDF 元件載入中，請稍後再試');
+        return;
+      }
+
+      btn.disabled = true;
+      btnText.textContent = '⏳ 產生高解析 PDF 中...';
+
+      try {
+        const canvas = await html2canvas(sheet, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#FFFFFF',
+          windowWidth: 1200
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'landscape',
+          unit: 'mm',
+          format: 'a4'
+        });
+
+        const pageW = pdf.internal.pageSize.getWidth();
+        const pageH = pdf.internal.pageSize.getHeight();
+        const margin = 8;
+        const maxW = pageW - margin * 2;
+        const maxH = pageH - margin * 2;
+
+        const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+        const imgW = canvas.width * ratio;
+        const imgH = canvas.height * ratio;
+        const x = (pageW - imgW) / 2;
+        const y = (pageH - imgH) / 2;
+
+        pdf.addImage(imgData, 'PNG', x, y, imgW, imgH);
+        const filename = `頭痛日記_${currentYear}年${pad2(currentMonth)}月.pdf`;
+        pdf.save(filename);
+        showToast('PDF 已開始下載');
+      } catch (err) {
+        console.error('匯出 PDF 失敗', err);
+        showToast('匯出失敗，請改用「列印 / 另存 PDF」');
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = '直接下載 PDF 檔案';
+      }
+    }
+
+    // =========================================================
+    // 9. 事件綁定與初始化
+    // =========================================================
+    function bindEvents() {
+      // 分頁切換
+      const navEntry = document.getElementById('nav-entry');
+      const navPreview = document.getElementById('nav-preview');
+      const tabEntry = document.getElementById('tab-entry');
+      const tabPreview = document.getElementById('tab-preview');
+
+      navEntry.addEventListener('click', () => {
+        tabEntry.classList.remove('hidden');
+        tabPreview.classList.add('hidden');
+        navEntry.className = 'py-2 rounded-lg text-sm font-bold transition bg-beigeBg text-violetMain shadow-sm';
+        navPreview.className = 'py-2 rounded-lg text-sm font-bold transition text-violetLight hover:text-white';
+      });
+
+      navPreview.addEventListener('click', () => {
+        renderPaperPreview();
+        tabEntry.classList.add('hidden');
+        tabPreview.classList.remove('hidden');
+        navPreview.className = 'py-2 rounded-lg text-sm font-bold transition bg-beigeBg text-violetMain shadow-sm';
+        navEntry.className = 'py-2 rounded-lg text-sm font-bold transition text-violetLight hover:text-white';
+      });
+
+      // 月份切換
+      document.getElementById('btn-prev-month').addEventListener('click', () => changeMonth(-1));
+      document.getElementById('btn-next-month').addEventListener('click', () => changeMonth(1));
+      document.getElementById('btn-prev-month-p').addEventListener('click', () => changeMonth(-1));
+      document.getElementById('btn-next-month-p').addEventListener('click', () => changeMonth(1));
+      document.getElementById('btn-today').addEventListener('click', () => {
+        currentYear = today.getFullYear();
+        currentMonth = today.getMonth() + 1;
+        selectedDay = today.getDate();
+        renderAll();
+      });
+
+      // 日期前後切換
+      document.getElementById('btn-prev-day').addEventListener('click', () => changeDay(-1));
+      document.getElementById('btn-next-day').addEventListener('click', () => changeDay(1));
+
+      // 持續時間輸入與加減
+      const durInput = document.getElementById('input-duration');
+      durInput.addEventListener('input', () => {
+        const val = durInput.value === '' ? '' : Math.max(0, Math.min(24, Number(durInput.value)));
+        updateCurrentDay(r => { r.duration = val; });
+      });
+
+      document.getElementById('btn-dur-minus').addEventListener('click', () => {
+        const cur = Number(durInput.value) || 0;
+        const next = Math.max(0, cur - 1);
+        updateCurrentDay(r => { r.duration = next === 0 ? '' : next; });
+      });
+
+      document.getElementById('btn-dur-plus').addEventListener('click', () => {
+        const cur = Number(durInput.value) || 0;
+        const next = Math.min(24, cur + 1);
+        updateCurrentDay(r => { r.duration = next; });
+      });
+
+      document.querySelectorAll('.dur-quick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.dur === '' ? '' : Number(btn.dataset.dur);
+          updateCurrentDay(r => { r.duration = val; });
+        });
+      });
+
+      // 大型開關切換
+      document.getElementById('toggle-medEffective').addEventListener('click', () => {
+        updateCurrentDay(r => { r.medEffective = !r.medEffective; });
+      });
+      document.getElementById('toggle-impactLife').addEventListener('click', () => {
+        updateCurrentDay(r => { r.impactLife = !r.impactLife; });
+      });
+      document.getElementById('toggle-period').addEventListener('click', () => {
+        updateCurrentDay(r => { r.period = !r.period; });
+      });
+
+      // 複製前一天紀錄
+      document.getElementById('btn-copy-prev').addEventListener('click', () => {
+        const prevDate = new Date(currentYear, currentMonth - 1, selectedDay - 1);
+        const prevKey = formatDateKey(prevDate.getFullYear(), prevDate.getMonth() + 1, prevDate.getDate());
+        const prevRec = records[prevKey];
+        if (!prevRec) {
+          showToast('前一天沒有紀錄可複製');
+          return;
+        }
+        updateCurrentDay(r => {
+          Object.assign(r, JSON.parse(JSON.stringify(prevRec)));
+        }, '已複製前一天紀錄');
+      });
+
+      // 清除當日紀錄
+      document.getElementById('btn-clear-day').addEventListener('click', () => {
+        showConfirm(
+          '清除當日紀錄',
+          `確定要清除 ${currentMonth}月${selectedDay}日 的所有頭痛紀錄嗎？`,
+          () => {
+            const key = formatDateKey(currentYear, currentMonth, selectedDay);
+            delete records[key];
+            saveRecords('已清除當日紀錄');
+            renderAll();
+          }
+        );
+      });
+
+      // 列印與下載 PDF
+      document.getElementById('btn-print-pdf').addEventListener('click', () => {
+        renderPaperPreview();
+        window.print();
+      });
+      document.getElementById('btn-download-pdf').addEventListener('click', exportDirectPDF);
+
+      // 設定彈窗
+      const modalSettings = document.getElementById('modal-settings');
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        document.getElementById('set-name').value = profile.name;
+        document.getElementById('set-chart').value = profile.chart;
+        document.getElementById('set-doctor').value = profile.doctor;
+        document.getElementById('set-start').value = profile.startDate;
+        document.getElementById('set-other-med').value = profile.otherMedName;
+        modalSettings.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-close-settings').addEventListener('click', () => {
+        modalSettings.classList.add('hidden');
+      });
+
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        profile.name = document.getElementById('set-name').value.trim();
+        profile.chart = document.getElementById('set-chart').value.trim();
+        profile.doctor = document.getElementById('set-doctor').value.trim();
+        profile.startDate = document.getElementById('set-start').value;
+        profile.otherMedName = document.getElementById('set-other-med').value.trim();
+        saveProfile();
+        modalSettings.classList.add('hidden');
+        renderAll();
+        showToast('基本資料已儲存');
+      });
+
+      // 匯出 JSON 備份
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const data = { profile, records, exportedAt: new Date().toISOString() };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `頭痛日記備份_${formatDateKey(today.getFullYear(), today.getMonth() + 1, today.getDate())}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('備份檔已匯出');
+      });
+
+      // 匯入 JSON 備份
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed.profile) profile = { ...profile, ...parsed.profile };
+            if (parsed.records) records = parsed.records;
+            saveProfile();
+            saveRecords('備份已成功還原');
+            modalSettings.classList.add('hidden');
+            renderAll();
+          } catch (err) {
+            showToast('備份檔案格式不正確');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // 確認對話框按鈕
+      document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirm();
+      });
+    }
+
+    // 啟動應用程式
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
