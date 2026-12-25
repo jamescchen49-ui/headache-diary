@@ -127,6 +127,7 @@
       color: #2d2636 !important;
       font-weight: 600;
       padding-left: 16px;
+      word-break: break-word;
     }
 
     .diary-table .legend-cell {
@@ -783,7 +784,6 @@
       { key: 'unilateral_dull', label: '單側悶漲痛' },
       { key: 'pulsating', label: '搏動性頭痛' },
       { key: 'activity', label: '因活動而加劇' },
-      { key: 'other', label: '其他' },
     ];
 
     const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
@@ -835,6 +835,7 @@
           sleep: ''
         },
         symptoms: [],
+        otherSymptoms: [],
         acuteMeds: [],
         medEffective: false,
         impactLife: false,
@@ -849,11 +850,19 @@
       const base = getEmptyRecord();
       if (!raw) return base;
 
+      const fixedSymptomKeys = new Set(SYMPTOMS.map(s => s.key));
+      const rawSymptoms = Array.isArray(raw.symptoms) ? raw.symptoms : [];
+      const hasLegacyOther = rawSymptoms.includes('other');
+      const otherSymptoms = Array.isArray(raw.otherSymptoms)
+        ? raw.otherSymptoms.map(s => String(s || '').trim()).filter(Boolean)
+        : (hasLegacyOther ? ['其它'] : []);
+
       const rec = {
         ...base,
         ...raw,
         durations: { ...base.durations, ...(raw.durations || {}) },
-        symptoms: Array.isArray(raw.symptoms) ? [...raw.symptoms] : [],
+        symptoms: rawSymptoms.filter(k => fixedSymptomKeys.has(k)),
+        otherSymptoms,
         acuteMeds: Array.isArray(raw.acuteMeds)
           ? raw.acuteMeds.map(m => String(m || '').trim()).filter(Boolean)
           : []
@@ -914,7 +923,7 @@
     function isRecordEmpty(rec) {
       const hasSev = rec.morning || rec.afternoon || rec.evening || rec.sleep;
       const hasDur = PERIODS.some(p => rec.durations[p.key] !== '' && rec.durations[p.key] !== null && rec.durations[p.key] !== undefined);
-      const hasSym = rec.symptoms && rec.symptoms.length > 0;
+      const hasSym = (rec.symptoms && rec.symptoms.length > 0) || (rec.otherSymptoms && rec.otherSymptoms.length > 0);
       const hasMed = hasAnyMed(rec);
       const hasFlags = rec.medEffective || rec.impactLife || rec.period;
       return !hasSev && !hasDur && !hasSym && !hasMed && !hasFlags;
@@ -1172,7 +1181,7 @@
         });
       });
 
-      // (B) 伴隨症狀（7 項複選，含單側悶漲痛）
+      // (B) 伴隨症狀（6 項固定複選 + 可編輯「其它」動態欄位）
       const symContainer = document.getElementById('symptoms-container');
       symContainer.innerHTML = SYMPTOMS.map(s => {
         const checked = rec.symptoms && rec.symptoms.includes(s.key);
@@ -1199,6 +1208,15 @@
           });
         });
       });
+
+      // 已填寫的「其它」症狀 + 最後保留一筆預設空白「其它」欄位
+      const savedOtherSymptoms = Array.isArray(rec.otherSymptoms)
+        ? rec.otherSymptoms.map(s => String(s || '').trim()).filter(Boolean)
+        : [];
+      savedOtherSymptoms.forEach(text => {
+        symContainer.appendChild(createOtherSymptomItem(symContainer, text));
+      });
+      symContainer.appendChild(createOtherSymptomItem(symContainer, ''));
 
       // (C) 持續時間（小時）— 4 時段獨立欄位
       const durContainer = document.getElementById('durations-container');
@@ -1251,6 +1269,145 @@
       updateToggleBtn('toggle-medEffective', rec.medEffective);
       updateToggleBtn('toggle-impactLife', rec.impactLife);
       updateToggleBtn('toggle-period', rec.period);
+    }
+
+    /**
+     * 更新單筆「其它」伴隨症狀欄位樣式（有內容時紫色打勾，空白時維持預設外觀）
+     */
+    function applyOtherSymptomItemStyle(item, isFilled) {
+      const input = item.querySelector('.other-sym-input');
+      const check = item.querySelector('.other-sym-check');
+      if (isFilled) {
+        item.className = 'other-sym-item flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs transition cursor-text bg-violetMain text-white border-violetMain shadow-sm font-bold focus-within:ring-2 focus-within:ring-violetSoft';
+        input.className = 'other-sym-input w-full min-w-0 bg-transparent text-xs leading-4 font-bold text-white placeholder-violetLight/70 focus:outline-none';
+        check.className = 'other-sym-check font-black ml-1.5 shrink-0 text-white';
+      } else {
+        item.className = 'other-sym-item flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs transition cursor-text bg-beigeBg text-gray-800 border-beigeOdd hover:bg-beigeCard font-medium focus-within:ring-2 focus-within:ring-violetMain focus-within:bg-white';
+        input.className = 'other-sym-input w-full min-w-0 bg-transparent text-xs leading-4 font-medium text-gray-800 placeholder-gray-800 focus:placeholder-gray-400 focus:outline-none';
+        check.className = 'other-sym-check font-black ml-1.5 shrink-0 text-transparent';
+      }
+    }
+
+    /**
+     * 將目前畫面中的所有非空白「其它」伴隨症狀同步儲存至當日紀錄
+     */
+    function syncOtherSymptomsFromDOM(symContainer, toastMsg = '') {
+      const values = Array.from(symContainer.querySelectorAll('.other-sym-input'))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+
+      updateCurrentDay(r => {
+        r.otherSymptoms = values;
+      }, { rerenderForm: false, toastMsg });
+    }
+
+    /**
+     * 確保「其它」伴隨症狀永遠只保留一筆預設空白欄位：
+     * - 編輯填入文字時自動新增一筆預設「其它」欄位
+     * - 刪除內容變為空白時移除多餘空白欄，僅保留一筆預設「其它」欄位
+     */
+    function enforceOtherSymptomSlots(symContainer, activeInput = null, isBlur = false) {
+      const items = Array.from(symContainer.querySelectorAll('.other-sym-item'));
+      items.forEach(item => {
+        const input = item.querySelector('.other-sym-input');
+        applyOtherSymptomItemStyle(item, input.value.trim().length > 0);
+      });
+
+      const emptyItems = items.filter(item => item.querySelector('.other-sym-input').value.trim() === '');
+
+      if (isBlur) {
+        const focusedInput = document.activeElement;
+        const lastItem = items[items.length - 1];
+        emptyItems.forEach(item => {
+          const input = item.querySelector('.other-sym-input');
+          if (input === focusedInput) return;
+          if (item === lastItem && emptyItems.length === 1) return;
+          item.remove();
+        });
+        const remainingEmpty = Array.from(symContainer.querySelectorAll('.other-sym-item'))
+          .filter(item => item.querySelector('.other-sym-input').value.trim() === '');
+        if (remainingEmpty.length === 0) {
+          symContainer.appendChild(createOtherSymptomItem(symContainer, ''));
+        }
+      } else {
+        if (emptyItems.length === 0) {
+          symContainer.appendChild(createOtherSymptomItem(symContainer, ''));
+        } else if (emptyItems.length > 1) {
+          const keepItem = activeInput ? activeInput.closest('.other-sym-item') : emptyItems[emptyItems.length - 1];
+          emptyItems.forEach(item => {
+            if (item !== keepItem) item.remove();
+          });
+        }
+      }
+    }
+
+    /**
+     * 建立單筆可點擊編輯的「其它」伴隨症狀欄位
+     */
+    function createOtherSymptomItem(symContainer, initialValue = '') {
+      const item = document.createElement('div');
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'other-sym-input';
+      input.placeholder = '其它';
+      input.value = initialValue;
+      input.setAttribute('aria-label', '其它伴隨症狀');
+
+      const check = document.createElement('span');
+      check.className = 'other-sym-check';
+      check.textContent = '✓';
+
+      item.appendChild(input);
+      item.appendChild(check);
+      applyOtherSymptomItemStyle(item, initialValue.trim().length > 0);
+
+      let valueOnFocus = initialValue.trim();
+
+      item.addEventListener('mousedown', (e) => {
+        if (e.target !== input) {
+          e.preventDefault();
+          input.focus();
+        }
+      });
+
+      item.addEventListener('click', () => {
+        input.focus();
+      });
+
+      input.addEventListener('focus', () => {
+        valueOnFocus = input.value.trim();
+      });
+
+      const handleLiveChange = () => {
+        enforceOtherSymptomSlots(symContainer, input, false);
+        syncOtherSymptomsFromDOM(symContainer, '');
+      };
+
+      input.addEventListener('input', handleLiveChange);
+      input.addEventListener('compositionend', handleLiveChange);
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.isComposing) {
+          e.preventDefault();
+          input.blur();
+        }
+      });
+
+      input.addEventListener('blur', () => {
+        const trimmed = input.value.trim();
+        input.value = trimmed;
+        const changed = trimmed !== valueOnFocus;
+        valueOnFocus = trimmed;
+        if (changed) {
+          syncOtherSymptomsFromDOM(symContainer, '已自動儲存');
+        }
+        setTimeout(() => {
+          if (!item.isConnected) return;
+          enforceOtherSymptomSlots(symContainer, null, true);
+        }, 0);
+      });
+
+      return item;
     }
 
     /**
@@ -1445,12 +1602,37 @@
         </tr>
       `;
 
-      // 5. 7 項伴隨症狀（含單側悶漲痛）
+      // 5. 伴隨症狀（固定 6 項 + 當月自訂「其它」項目）
       SYMPTOMS.forEach(s => {
         html += `<tr><td class="col-label sub-label">${s.label}</td>`;
         html += buildDayCells(rec => (rec && rec.symptoms && rec.symptoms.includes(s.key)) ? '<span class="check-mark">✓</span>' : '');
         html += `</tr>`;
       });
+
+      const monthOtherSymptoms = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const raw = records[formatDateKey(currentYear, currentMonth, d)];
+        if (!raw) continue;
+        const rec = normalizeRecord(raw);
+        (rec.otherSymptoms || []).forEach(sym => {
+          if (sym && !monthOtherSymptoms.includes(sym)) {
+            monthOtherSymptoms.push(sym);
+          }
+        });
+      }
+
+      if (monthOtherSymptoms.length === 0) {
+        html += `<tr><td class="col-label sub-label">其它</td>`;
+        html += buildDayCells(() => '');
+        html += `</tr>`;
+      } else {
+        monthOtherSymptoms.forEach(sym => {
+          const label = (sym === '其它' || sym === '其他') ? '其它' : `其它：${escapeHtml(sym)}`;
+          html += `<tr><td class="col-label sub-label">${label}</td>`;
+          html += buildDayCells(rec => (rec && rec.otherSymptoms && rec.otherSymptoms.includes(sym)) ? '<span class="check-mark">✓</span>' : '');
+          html += `</tr>`;
+        });
+      }
 
       // 6. 持續時間（小時）— 4 時段
       html += `
