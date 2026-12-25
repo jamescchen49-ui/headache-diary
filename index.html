@@ -665,7 +665,7 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- 設定與資料備份 Modal（含一鍵複製／貼上備份碼）              -->
+  <!-- 設定與資料備份 Modal（含檔案匯出／匯入備份）                -->
   <!-- ========================================================= -->
   <div id="modal-settings" class="no-print fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto p-5 space-y-5 shadow-xl">
@@ -703,46 +703,25 @@
         </div>
       </div>
 
-      <!-- 2. 一鍵複製／貼上備份碼（獨立 APK 換手機專用） -->
+      <!-- 2. 備份檔案匯出／匯入 -->
       <div class="pt-4 border-t border-beigeOdd space-y-3">
-        <div class="text-xs font-black text-brickRed">🔑 一鍵複製／貼上備份碼（獨立 APK 換手機專用）</div>
+        <div class="text-xs font-black text-brickRed">💾 備份檔案匯出／匯入</div>
         <p class="text-[11px] text-gray-500 leading-relaxed">
-          將全部紀錄轉成文字備份碼，貼到手機筆記或 LINE 記事本保存；換新手機時貼上即可 100% 還原。
+          將全部頭痛紀錄與基本資料匯出成備份檔案（JSON）保存；換手機或需要還原時，匯入先前的備份檔案即可 100% 還原。
         </p>
 
-        <button id="btn-copy-backup-code" type="button"
-          class="w-full py-3 px-3 rounded-xl bg-violetMain hover:bg-violetDark text-white font-bold text-xs shadow-sm active:scale-95 transition">
-          📋 一鍵複製備份碼
-        </button>
-
-        <div>
-          <label class="block text-[11px] font-bold text-gray-500 mb-1">目前的備份碼（若自動複製受限，可長按此框全選複製）</label>
-          <textarea id="textarea-export-code" rows="2" readonly
-            class="w-full p-2.5 rounded-xl bg-gray-100 border border-gray-200 text-[10px] font-mono text-gray-600 focus:outline-none"></textarea>
-        </div>
-
-        <div class="pt-1 space-y-2">
-          <label class="block text-[11px] font-bold text-violetMain">貼上備份碼還原</label>
-          <textarea id="textarea-import-code" rows="3" placeholder="在此貼上先前複製的備份碼或 JSON 內容..."
-            class="w-full p-2.5 rounded-xl bg-beigeBg border border-beigeOdd text-xs font-mono focus:outline-none focus:ring-2 focus:ring-violetMain"></textarea>
-          <button id="btn-restore-backup-code" type="button"
-            class="w-full py-2.5 px-3 rounded-xl bg-brickRed text-white font-bold text-xs active:scale-95 transition">
-            📥 貼上備份碼還原
-          </button>
-        </div>
-      </div>
-
-      <!-- 3. 傳統 JSON 檔案備份（備用） -->
-      <div class="pt-4 border-t border-beigeOdd space-y-2">
-        <div class="text-xs font-bold text-gray-600">傳統檔案備份（Chrome 瀏覽器適用）</div>
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="space-y-2.5">
           <button id="btn-export-json" type="button"
-            class="py-2.5 px-3 rounded-xl bg-beigeCard text-violetMain font-bold text-xs active:scale-95 transition">
-            📤 匯出 JSON 檔案
+            class="w-full py-3 px-3 rounded-xl bg-violetMain hover:bg-violetDark text-white font-bold text-xs shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+            <span>📤</span>
+            <span>匯出備份檔案</span>
           </button>
-          <label class="py-2.5 px-3 rounded-xl bg-violetLight text-violetMain font-bold text-xs text-center cursor-pointer active:scale-95 transition">
-            📥 匯入 JSON 檔案
-            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+
+          <label for="input-import-json"
+            class="w-full py-3 px-3 rounded-xl bg-brickRed hover:opacity-90 text-white font-bold text-xs shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>📥</span>
+            <span>匯入備份檔案還原</span>
+            <input id="input-import-json" type="file" accept=".json,application/json,text/plain" class="hidden" />
           </label>
         </div>
       </div>
@@ -1751,92 +1730,79 @@
     }
 
     // =========================================================
-    // 8. 備份碼產生、複製與還原（相容純文字 JSON 與 Base64）
+    // 8. 備份檔案匯出與匯入（相容純文字 JSON 與舊版 Base64 備份內容）
     // =========================================================
-    function buildBackupCode() {
+    function buildBackupData() {
       return JSON.stringify({
         v: 3,
         profile,
         records,
         exportedAt: new Date().toISOString()
-      });
-    }
-
-    function refreshExportCodeTextarea() {
-      document.getElementById('textarea-export-code').value = buildBackupCode();
-    }
-
-    function copyBackupCode() {
-      const code = buildBackupCode();
-      const textarea = document.getElementById('textarea-export-code');
-      textarea.value = code;
-
-      let copied = false;
-      try {
-        textarea.focus();
-        textarea.select();
-        textarea.setSelectionRange(0, code.length);
-        copied = document.execCommand('copy');
-      } catch (e) {
-        copied = false;
-      }
-
-      if (copied) {
-        showToast('✅ 備份碼已複製！可貼到筆記或 LINE 保存');
-      } else if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code)
-          .then(() => showToast('✅ 備份碼已複製！可貼到筆記或 LINE 保存'))
-          .catch(() => showToast('請長按下方備份碼框全選並手動複製'));
-      } else {
-        showToast('請長按下方備份碼框全選並手動複製');
-      }
+      }, null, 2);
     }
 
     function parseBackupString(raw) {
+      const cleaned = String(raw || '').trim();
       try {
-        return JSON.parse(raw);
+        return JSON.parse(cleaned);
       } catch (e) {
-        const decoded = decodeURIComponent(escape(atob(raw)));
+        const decoded = decodeURIComponent(escape(atob(cleaned)));
         return JSON.parse(decoded);
       }
     }
 
-    function restoreFromBackupCode() {
-      const raw = document.getElementById('textarea-import-code').value.trim();
-      if (!raw) {
-        showToast('請先貼上備份碼');
-        return;
-      }
+    function exportBackupFile() {
+      const now = new Date();
+      const filename = `頭痛日記備份_${formatDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate())}.json`;
+      const blob = new Blob([buildBackupData()], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('✅ 備份檔案已匯出');
+    }
 
-      try {
-        const parsed = parseBackupString(raw);
-        if (!parsed || typeof parsed !== 'object' || (!parsed.records && !parsed.profile)) {
-          showToast('備份碼格式不正確，請確認是否完整複製');
-          return;
-        }
-
-        const recordCount = parsed.records ? Object.keys(parsed.records).length : 0;
-        showConfirm(
-          '確認還原備份碼',
-          `偵測到 ${recordCount} 天的頭痛紀錄與基本資料。確定要還原並覆蓋目前手機內的資料嗎？`,
-          () => {
-            if (parsed.profile) profile = { ...profile, ...parsed.profile };
-            if (parsed.records) {
-              records = {};
-              Object.keys(parsed.records).forEach(k => {
-                records[k] = normalizeRecord(parsed.records[k]);
-              });
-            }
-            saveProfile(true);
-            saveRecords('✅ 備份碼資料已成功還原');
-            document.getElementById('textarea-import-code').value = '';
-            document.getElementById('modal-settings').classList.add('hidden');
-            renderAll();
+    function importBackupFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = parseBackupString(ev.target.result);
+          if (!parsed || typeof parsed !== 'object' || (!parsed.records && !parsed.profile)) {
+            showToast('備份檔案格式不正確，請選擇正確的備份檔');
+            return;
           }
-        );
-      } catch (err) {
-        showToast('無法解析備份碼，請確認內容完整無缺字');
-      }
+
+          const recordCount = parsed.records ? Object.keys(parsed.records).length : 0;
+          showConfirm(
+            '確認匯入備份檔案',
+            `偵測到 ${recordCount} 天的頭痛紀錄與基本資料。確定要匯入並覆蓋目前手機內的資料嗎？`,
+            () => {
+              if (parsed.profile) profile = { ...profile, ...parsed.profile };
+              if (parsed.records) {
+                records = {};
+                Object.keys(parsed.records).forEach(k => {
+                  records[k] = normalizeRecord(parsed.records[k]);
+                });
+              }
+              saveProfile(true);
+              saveRecords('✅ 備份檔案已成功匯入還原');
+              document.getElementById('modal-settings').classList.add('hidden');
+              renderAll();
+            }
+          );
+        } catch (err) {
+          showToast('無法解析備份檔案，請確認檔案格式正確');
+        }
+      };
+      reader.onerror = () => {
+        showToast('讀取備份檔案失敗，請再試一次');
+      };
+      reader.readAsText(file);
     }
 
     // =========================================================
@@ -2003,7 +1969,6 @@
         document.getElementById('set-chart').value = profile.chart;
         document.getElementById('set-doctor').value = profile.doctor;
         document.getElementById('set-start').value = profile.startDate;
-        refreshExportCodeTextarea();
         modalSettings.classList.remove('hidden');
       });
 
@@ -2019,50 +1984,17 @@
           profile.doctor = document.getElementById('set-doctor').value.trim();
           profile.startDate = document.getElementById('set-start').value;
           saveProfile(true);
-          refreshExportCodeTextarea();
           renderPaperPreview();
         });
       });
 
-      // 備份碼複製與還原
-      document.getElementById('btn-copy-backup-code').addEventListener('click', copyBackupCode);
-      document.getElementById('btn-restore-backup-code').addEventListener('click', restoreFromBackupCode);
-
-      // 傳統 JSON 檔案匯出與匯入
-      document.getElementById('btn-export-json').addEventListener('click', () => {
-        const blob = new Blob([buildBackupCode()], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `頭痛日記備份_${formatDateKey(today.getFullYear(), today.getMonth() + 1, today.getDate())}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('JSON 備份檔已匯出');
-      });
-
+      // 備份檔案匯出與匯入
+      document.getElementById('btn-export-json').addEventListener('click', exportBackupFile);
       document.getElementById('input-import-json').addEventListener('change', (e) => {
         const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          try {
-            const parsed = JSON.parse(ev.target.result);
-            if (parsed.profile) profile = { ...profile, ...parsed.profile };
-            if (parsed.records) {
-              records = {};
-              Object.keys(parsed.records).forEach(k => {
-                records[k] = normalizeRecord(parsed.records[k]);
-              });
-            }
-            saveProfile(true);
-            saveRecords('✅ JSON 備份已成功還原');
-            modalSettings.classList.add('hidden');
-            renderAll();
-          } catch (err) {
-            showToast('備份檔案格式不正確');
-          }
-        };
-        reader.readAsText(file);
+        if (file) {
+          importBackupFile(file);
+        }
         e.target.value = '';
       });
 
