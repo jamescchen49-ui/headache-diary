@@ -2103,20 +2103,52 @@
     let printMonthExtraKeys = [];
     let printMonthSelectedSet = new Set();
 
+    function normalizeMonthKey(raw) {
+      const match = String(raw || '').trim().match(/^(\d{4})-(\d{1,2})(?:-\d{1,2})?$/);
+      if (!match) return '';
+      const y = Number(match[1]);
+      const m = Number(match[2]);
+      if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) return '';
+      return `${y}-${pad2(m)}`;
+    }
+
     function getCurrentMonthKey() {
       return `${currentYear}-${pad2(currentMonth)}`;
     }
 
     function getRecordedMonthDayCounts() {
-      const counts = {};
+      const monthDaySets = {};
       Object.keys(records).forEach(dateKey => {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+        const match = String(dateKey || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (!match) return;
+        const y = Number(match[1]);
+        const m = Number(match[2]);
+        const d = Number(match[3]);
+        if (m < 1 || m > 12 || d < 1 || d > 31) return;
         const rec = normalizeRecord(records[dateKey]);
         if (isRecordEmpty(rec)) return;
-        const ym = dateKey.slice(0, 7);
-        counts[ym] = (counts[ym] || 0) + 1;
+        const ym = `${y}-${pad2(m)}`;
+        if (!monthDaySets[ym]) monthDaySets[ym] = new Set();
+        monthDaySets[ym].add(pad2(d));
+      });
+      const counts = {};
+      Object.keys(monthDaySets).forEach(ym => {
+        counts[ym] = monthDaySets[ym].size;
       });
       return counts;
+    }
+
+    function buildPrintDocumentTitle(sortedMonthKeys) {
+      if (!sortedMonthKeys || sortedMonthKeys.length === 0) {
+        return '頭痛不投降・頭痛日記';
+      }
+      if (sortedMonthKeys.length === 1) {
+        const [y, m] = sortedMonthKeys[0].split('-');
+        return `頭痛日記_${y}年${m}月`;
+      }
+      const [startY, startM] = sortedMonthKeys[0].split('-');
+      const [endY, endM] = sortedMonthKeys[sortedMonthKeys.length - 1].split('-');
+      return `頭痛日記_${startY}年${startM}月-${endY}年${endM}月_共${sortedMonthKeys.length}頁`;
     }
 
     function updatePrintConfirmButton() {
@@ -2132,7 +2164,18 @@
       const dayCounts = getRecordedMonthDayCounts();
       const curKey = getCurrentMonthKey();
 
-      const keySet = new Set([curKey, ...Object.keys(dayCounts), ...printMonthExtraKeys]);
+      // 以標準化 YYYY-MM 透過 Set 嚴格去重，確保同月份絕不重複出現
+      const keySet = new Set(
+        [curKey, ...Object.keys(dayCounts), ...printMonthExtraKeys]
+          .map(normalizeMonthKey)
+          .filter(Boolean)
+      );
+      printMonthSelectedSet = new Set(
+        Array.from(printMonthSelectedSet)
+          .map(normalizeMonthKey)
+          .filter(k => k && keySet.has(k))
+      );
+
       const sortedDesc = Array.from(keySet).sort((a, b) => b.localeCompare(a));
 
       listEl.innerHTML = sortedDesc.map(ym => {
@@ -2158,7 +2201,8 @@
 
       listEl.querySelectorAll('.print-month-checkbox').forEach(cb => {
         cb.addEventListener('change', () => {
-          const ym = cb.dataset.printMonth;
+          const ym = normalizeMonthKey(cb.dataset.printMonth);
+          if (!ym) return;
           if (cb.checked) printMonthSelectedSet.add(ym);
           else printMonthSelectedSet.delete(ym);
           renderPrintMonthsList();
@@ -2182,12 +2226,13 @@
 
     function populatePrintMultiContainer(monthKeys) {
       const container = document.getElementById('print-multi-container');
-      if (!container) return;
+      if (!container) return [];
       container.innerHTML = '';
 
-      const sortedAsc = Array.from(new Set(monthKeys))
-        .filter(k => /^\d{4}-\d{2}$/.test(k))
-        .sort((a, b) => a.localeCompare(b));
+      // 嚴格去重並依時間由舊到新排序
+      const sortedAsc = Array.from(
+        new Set((monthKeys || []).map(normalizeMonthKey).filter(Boolean))
+      ).sort((a, b) => a.localeCompare(b));
 
       sortedAsc.forEach(ym => {
         const [y, m] = ym.split('-').map(Number);
@@ -2202,22 +2247,30 @@
         slot.appendChild(sheet);
         container.appendChild(slot);
       });
-    }
 
-    function clearPrintMultiContainer() {
-      const container = document.getElementById('print-multi-container');
-      if (container) container.innerHTML = '';
+      return sortedAsc;
     }
 
     function startMultiMonthPrint() {
-      if (printMonthSelectedSet.size === 0) {
+      const sortedAsc = Array.from(
+        new Set(Array.from(printMonthSelectedSet).map(normalizeMonthKey).filter(Boolean))
+      ).sort((a, b) => a.localeCompare(b));
+
+      if (sortedAsc.length === 0) {
         showToast('請至少選擇 1 個月份');
         return;
       }
-      const sortedAsc = Array.from(printMonthSelectedSet).sort((a, b) => a.localeCompare(b));
-      populatePrintMultiContainer(sortedAsc);
+
+      const renderedKeys = populatePrintMultiContainer(sortedAsc);
+      document.title = buildPrintDocumentTitle(renderedKeys);
       closePrintMonthsModal();
-      window.print();
+
+      // 等待 WebView 完成多頁排版後再呼叫系統列印，避免內容尚未就緒
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.print();
+        });
+      });
     }
 
     // =========================================================
@@ -2538,8 +2591,8 @@
 
       document.getElementById('btn-add-print-month').addEventListener('click', () => {
         const inputEl = document.getElementById('input-add-print-month');
-        const ym = (inputEl.value || '').trim();
-        if (!/^\d{4}-\d{2}$/.test(ym)) {
+        const ym = normalizeMonthKey(inputEl.value);
+        if (!ym) {
           showToast('請先選擇要加入的月份');
           return;
         }
@@ -2558,10 +2611,10 @@
       window.addEventListener('beforeprint', () => {
         const container = document.getElementById('print-multi-container');
         if (container && container.children.length === 0) {
-          populatePrintMultiContainer([getCurrentMonthKey()]);
+          const renderedKeys = populatePrintMultiContainer([getCurrentMonthKey()]);
+          document.title = buildPrintDocumentTitle(renderedKeys);
         }
       });
-      window.addEventListener('afterprint', clearPrintMultiContainer);
 
       // 設定與備份 Modal
       const modalSettings = document.getElementById('modal-settings');
