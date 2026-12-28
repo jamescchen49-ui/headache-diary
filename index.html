@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <!-- html2canvas for A4 Landscape High-Res PNG Export -->
+  <!-- html2canvas & jsPDF for A4 Landscape High-Res PNG & Direct PDF Export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -235,39 +236,44 @@
       }
 
       .paper-title-box {
-        width: 34px !important;
-        height: 34px !important;
-        font-size: 19px !important;
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 17px !important;
         border-width: 2px !important;
         box-shadow: 2px 2px 0px #d9b99b !important;
-        margin-right: 5px !important;
+        margin-right: 4px !important;
       }
 
       .paper-header-title {
-        font-size: 15px !important;
+        font-size: 13.5px !important;
         line-height: 1.2 !important;
       }
 
       .paper-header-meta {
-        font-size: 10.5px !important;
+        font-size: 9.5px !important;
         margin-top: 2px !important;
-        gap: 2px 14px !important;
+        gap: 2px 8px !important;
         flex-wrap: nowrap !important;
       }
 
+      .paper-header-meta span,
+      .paper-header-stats span {
+        white-space: nowrap !important;
+      }
+
       #p-year-month {
-        font-size: 19px !important;
+        font-size: 17px !important;
         line-height: 1.15 !important;
       }
 
       .paper-header-stats {
-        font-size: 10.5px !important;
+        font-size: 9.5px !important;
         margin-top: 2px !important;
-        gap: 9px !important;
+        gap: 6px !important;
       }
 
       .paper-header-stats b {
-        font-size: 12px !important;
+        font-size: 11px !important;
       }
 
       .diary-table {
@@ -411,6 +417,56 @@
         font-size: 8.5px !important;
         line-height: 1.25 !important;
         gap: 1px 8px !important;
+      }
+    }
+
+    /* 手機列印預設為「縱向」時，自動向右旋轉 90° 並撐滿單張 A4 滿版，無需手動切換方向 */
+    @media print and (orientation: portrait) {
+      .preview-scroll-wrapper {
+        position: relative !important;
+        width: 100vw !important;
+        height: 99vh !important;
+        overflow: hidden !important;
+      }
+
+      .paper-sheet {
+        position: absolute !important;
+        top: 0 !important;
+        left: 100% !important;
+        width: 99vh !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        transform-origin: top left !important;
+        transform: rotate(90deg) !important;
+      }
+
+      .paper-title-box {
+        width: 24px !important;
+        height: 24px !important;
+        font-size: 14px !important;
+        margin-right: 3px !important;
+      }
+
+      .paper-header-title {
+        font-size: 12px !important;
+      }
+
+      .paper-header-meta {
+        font-size: 8.5px !important;
+        gap: 1px 6px !important;
+      }
+
+      #p-year-month {
+        font-size: 14px !important;
+      }
+
+      .paper-header-stats {
+        font-size: 8.5px !important;
+        gap: 5px !important;
+      }
+
+      .paper-header-stats b {
+        font-size: 9.5px !important;
       }
     }
   </style>
@@ -671,12 +727,18 @@
           <span id="btn-generate-png-text">產生 A4 橫式高畫質圖片（PNG）</span>
         </button>
 
-        <button id="btn-print-pdf" type="button"
+        <button id="btn-save-pdf" type="button"
           class="w-full py-3 px-4 rounded-xl bg-brickRed hover:opacity-90 text-white font-bold text-sm shadow-sm active:scale-95 transition flex items-center justify-center gap-2">
-          <span>🖨️</span>
-          <span>列印 / 另存 PDF（A4 橫式）</span>
+          <span>📄</span>
+          <span id="btn-save-pdf-text">另存單頁 A4 橫式滿版 PDF</span>
         </button>
       </div>
+
+      <button id="btn-print-pdf" type="button"
+        class="w-full py-2.5 px-4 rounded-xl bg-beigeCard hover:bg-beigeOdd text-violetMain border border-beigeOdd font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
+        <span>🖨️</span>
+        <span>系統列印（直向自動旋轉 90° 滿版／橫向滿版）</span>
+      </button>
     </div>
 
     <!-- 紙本預覽水平捲動容器 -->
@@ -1890,8 +1952,32 @@
     }
 
     // =========================================================
-    // 7. 產生 A4 橫式高解析度圖片（PNG）並顯示長按預覽視窗
+    // 7. 統一檔案下載（預設存至手機 Download 資料夾）、PNG 與直接匯出單頁 A4 橫式滿版 PDF
     // =========================================================
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(',');
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+      const binary = atob(parts[1]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
     async function generateHighResPNG() {
       const btn = document.getElementById('btn-generate-png');
       const btnText = document.getElementById('btn-generate-png-text');
@@ -1928,6 +2014,76 @@
       }
     }
 
+    async function generateDirectPDF() {
+      const btn = document.getElementById('btn-save-pdf');
+      const btnText = document.getElementById('btn-save-pdf-text');
+      const sheet = document.getElementById('printable-sheet');
+
+      if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast('離線狀態改以系統列印另存 PDF');
+        renderPaperPreview();
+        window.print();
+        return;
+      }
+
+      btn.disabled = true;
+      btnText.textContent = '⏳ 正在產生單頁 A4 橫式滿版 PDF...';
+
+      try {
+        renderPaperPreview();
+        const canvas = await html2canvas(sheet, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          width: 1420,
+          windowWidth: 1480
+        });
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'landscape',
+          unit: 'mm',
+          format: 'a4',
+          compress: true
+        });
+
+        const pageW = pdf.internal.pageSize.getWidth();  // 297mm
+        const pageH = pdf.internal.pageSize.getHeight(); // 210mm
+        const margin = 4;
+        const maxW = pageW - margin * 2;                 // 289mm
+        const maxH = pageH - margin * 2;                 // 202mm
+
+        const imgRatio = canvas.width / canvas.height;
+        const boxRatio = maxW / maxH;
+
+        let drawW = maxW;
+        let drawH = maxW / imgRatio;
+        if (imgRatio < boxRatio) {
+          drawH = maxH;
+          drawW = maxH * imgRatio;
+        }
+
+        const offsetX = (pageW - drawW) / 2;
+        const offsetY = (pageH - drawH) / 2;
+
+        const imgData = canvas.toDataURL('image/png');
+        pdf.addImage(imgData, 'PNG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
+
+        const filename = `頭痛日記_${currentYear}年${pad2(currentMonth)}月.pdf`;
+        const pdfBlob = pdf.output('blob');
+        triggerBlobDownload(pdfBlob, filename);
+        showToast('✅ 已另存單頁 A4 橫式滿版 PDF（預設於 Download 資料夾）');
+      } catch (err) {
+        console.error('產生 PDF 失敗', err);
+        showToast('產生 PDF 失敗，改以系統列印');
+        renderPaperPreview();
+        window.print();
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = '另存單頁 A4 橫式滿版 PDF';
+      }
+    }
+
     // =========================================================
     // 8. 備份檔案匯出與匯入（相容純文字 JSON 與舊版 Base64 備份內容）
     // =========================================================
@@ -1954,15 +2110,8 @@
       const now = new Date();
       const filename = `頭痛日記備份_${formatDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate())}.json`;
       const blob = new Blob([buildBackupData()], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast('✅ 備份檔案已匯出');
+      triggerBlobDownload(blob, filename);
+      showToast('✅ 備份檔案已匯出（預設於 Download 資料夾）');
     }
 
     function importBackupFile(file) {
@@ -2148,14 +2297,15 @@
       });
       document.getElementById('btn-direct-download-png').addEventListener('click', () => {
         if (!lastGeneratedPngDataUrl) return;
-        const a = document.createElement('a');
-        a.href = lastGeneratedPngDataUrl;
-        a.download = `頭痛日記_${currentYear}年${pad2(currentMonth)}月.png`;
-        a.click();
-        showToast('已觸發下載（若無反應請直接長按上方圖片儲存）');
+        const filename = `頭痛日記_${currentYear}年${pad2(currentMonth)}月.png`;
+        triggerBlobDownload(dataUrlToBlob(lastGeneratedPngDataUrl), filename);
+        showToast('✅ 已觸發下載 PNG（預設於 Download 資料夾）');
       });
 
-      // Chrome 原生列印 / 另存 PDF
+      // 直接另存單頁 A4 橫式滿版 PDF（預設存至手機 Download 資料夾）
+      document.getElementById('btn-save-pdf').addEventListener('click', generateDirectPDF);
+
+      // 系統列印（支援直向自動旋轉 90° 滿版／橫向滿版）
       document.getElementById('btn-print-pdf').addEventListener('click', () => {
         renderPaperPreview();
         window.print();
