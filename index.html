@@ -10,9 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <!-- html2canvas & jsPDF for A4 Landscape High-Res PNG & Direct PDF Export -->
+  <!-- html2canvas for A4 Landscape High-Res PNG Export -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -187,7 +186,7 @@
     .check-med { color: #c85a32; font-weight: 900; font-size: 15px; }
 
     /* =========================================================
-       專屬列印樣式：支援系統列印橫向／縱向自動旋轉 90° 單頁滿版
+       專屬列印樣式：支援單月／多月各自單頁滿版（橫向／縱向自動旋轉 90°）
        ========================================================= */
     @media print {
       @page {
@@ -199,46 +198,50 @@
         background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
-        width: 100vw !important;
-        height: 98.5vh !important;
+        width: 100% !important;
+        height: auto !important;
         min-height: 0 !important;
-        overflow: hidden !important;
+        overflow: visible !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
 
-      .no-print {
+      .no-print,
+      #tab-entry,
+      #tab-preview {
         display: none !important;
       }
 
-      #tab-preview {
+      #print-multi-container {
         display: block !important;
-        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
         margin: 0 !important;
-        width: 100vw !important;
-        height: 98.5vh !important;
-        max-width: none !important;
-        overflow: hidden !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
       }
 
-      #tab-preview > * {
-        margin-top: 0 !important;
-      }
-
-      .preview-scroll-wrapper {
+      .print-page-slot {
         position: relative !important;
         width: 100vw !important;
         height: 98.5vh !important;
         overflow: hidden !important;
-        box-shadow: none !important;
-        border: none !important;
-        border-radius: 0 !important;
-        padding: 0 !important;
         margin: 0 !important;
+        padding: 0 !important;
         background: #ffffff !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        break-after: page !important;
+        page-break-after: always !important;
       }
 
-      .paper-sheet {
+      .print-page-slot:last-child {
+        break-after: auto !important;
+        page-break-after: auto !important;
+      }
+
+      .print-page-slot .paper-sheet {
         display: flex !important;
         flex-direction: column !important;
         width: 100vw !important;
@@ -295,7 +298,7 @@
         white-space: nowrap !important;
       }
 
-      #p-year-month {
+      .p-year-month {
         font-size: 18px !important;
         line-height: 1.15 !important;
       }
@@ -372,16 +375,16 @@
         padding-top: 4px !important;
       }
 
-      #paper-med-counts-summary {
+      .paper-med-counts-summary {
         gap: 5px !important;
         font-size: 10px !important;
       }
 
-      #paper-med-counts-summary span {
+      .paper-med-counts-summary span {
         padding: 1px 6px !important;
       }
 
-      #paper-med-details-list {
+      .paper-med-details-list {
         font-size: 10px !important;
         line-height: 1.35 !important;
         gap: 2px 12px !important;
@@ -417,7 +420,7 @@
         margin-top: 4px !important;
         padding: 5px 8px !important;
       }
-      .paper-sheet.print-compact #paper-med-details-list {
+      .paper-sheet.print-compact .paper-med-details-list {
         font-size: 9px !important;
         line-height: 1.3 !important;
         gap: 1px 10px !important;
@@ -452,23 +455,16 @@
         margin-top: 3px !important;
         padding: 4px 8px !important;
       }
-      .paper-sheet.print-ultra-compact #paper-med-details-list {
+      .paper-sheet.print-ultra-compact .paper-med-details-list {
         font-size: 8.5px !important;
         line-height: 1.25 !important;
         gap: 1px 8px !important;
       }
     }
 
-    /* 手機列印預設為「縱向」時，自動向右旋轉 90° 並同時撐滿寬與高（滿版不留白） */
+    /* 手機列印預設為「縱向」時，每一頁自動向右旋轉 90° 並同時撐滿寬與高（滿版不留白） */
     @media print and (orientation: portrait) {
-      .preview-scroll-wrapper {
-        position: relative !important;
-        width: 100vw !important;
-        height: 98.5vh !important;
-        overflow: hidden !important;
-      }
-
-      .paper-sheet {
+      .print-page-slot .paper-sheet {
         position: absolute !important;
         top: 0 !important;
         left: 100% !important;
@@ -479,6 +475,35 @@
         max-width: none !important;
         transform-origin: top left !important;
         transform: rotate(90deg) !important;
+      }
+
+      .paper-title-box {
+        width: 24px !important;
+        height: 24px !important;
+        font-size: 14px !important;
+        margin-right: 3px !important;
+      }
+
+      .paper-header-title {
+        font-size: 12px !important;
+      }
+
+      .paper-header-meta {
+        font-size: 8.5px !important;
+        gap: 1px 6px !important;
+      }
+
+      .p-year-month {
+        font-size: 14px !important;
+      }
+
+      .paper-header-stats {
+        font-size: 8.5px !important;
+        gap: 5px !important;
+      }
+
+      .paper-header-stats b {
+        font-size: 9.5px !important;
       }
     }
   </style>
@@ -739,18 +764,12 @@
           <span id="btn-generate-png-text">產生 A4 橫式高畫質圖片（PNG）</span>
         </button>
 
-        <button id="btn-save-pdf" type="button"
+        <button id="btn-print-pdf" type="button"
           class="w-full py-3 px-4 rounded-xl bg-brickRed hover:opacity-90 text-white font-bold text-sm shadow-sm active:scale-95 transition flex items-center justify-center gap-2">
-          <span>📄</span>
-          <span id="btn-save-pdf-text">另存單頁 A4 橫式滿版 PDF</span>
+          <span>🖨️</span>
+          <span>列印 / 另存 PDF（可選單月或多月）</span>
         </button>
       </div>
-
-      <button id="btn-print-pdf" type="button"
-        class="w-full py-2.5 px-4 rounded-xl bg-beigeCard hover:bg-beigeOdd text-violetMain border border-beigeOdd font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
-        <span>🖨️</span>
-        <span>系統列印（直向自動旋轉 90° 滿版／橫向滿版）</span>
-      </button>
     </div>
 
     <!-- 紙本預覽水平捲動容器 -->
@@ -767,21 +786,21 @@
             <div class="ml-3">
               <div class="paper-header-title text-lg font-black text-violetMain tracking-wider">頭痛不投降・提早治療，頭痛不再來</div>
               <div class="paper-header-meta text-xs text-gray-600 mt-1 flex flex-wrap gap-x-5 gap-y-1">
-                <span>病人姓名：<b id="p-name" class="text-gray-900">＿＿＿＿</b></span>
-                <span>病歷號碼：<b id="p-chart" class="text-gray-900">＿＿＿＿</b></span>
-                <span>主治醫師：<b id="p-doctor" class="text-gray-900">＿＿＿＿</b></span>
-                <span>日記開始時間：<b id="p-start" class="text-gray-900">＿＿＿＿</b></span>
+                <span>病人姓名：<b id="p-name" class="p-name text-gray-900">＿＿＿＿</b></span>
+                <span>病歷號碼：<b id="p-chart" class="p-chart text-gray-900">＿＿＿＿</b></span>
+                <span>主治醫師：<b id="p-doctor" class="p-doctor text-gray-900">＿＿＿＿</b></span>
+                <span>日記開始時間：<b id="p-start" class="p-start text-gray-900">＿＿＿＿</b></span>
               </div>
             </div>
           </div>
 
           <div class="text-right shrink-0">
-            <div id="p-year-month" class="text-2xl font-black text-violetMain tracking-wide">2026 年 12 月</div>
+            <div id="p-year-month" class="p-year-month text-2xl font-black text-violetMain tracking-wide">2026 年 12 月</div>
             <div class="paper-header-stats text-xs font-bold text-gray-700 mt-1 flex items-center justify-end gap-3">
-              <span>頭痛天數：<b id="p-head-days" class="text-violetMain text-sm">0</b> 天</span>
-              <span>頭痛次數：<b id="p-head-count" class="text-violetDark text-sm">0</b> 次</span>
-              <span>大痛天數：<b id="p-severe-days" class="text-red-600 text-sm">0</b> 天</span>
-              <span>服用急性藥：<b id="p-med-days" class="text-brickRed text-sm">0</b> 天</span>
+              <span>頭痛天數：<b id="p-head-days" class="p-head-days text-violetMain text-sm">0</b> 天</span>
+              <span>頭痛次數：<b id="p-head-count" class="p-head-count text-violetDark text-sm">0</b> 次</span>
+              <span>大痛天數：<b id="p-severe-days" class="p-severe-days text-red-600 text-sm">0</b> 天</span>
+              <span>服用急性藥：<b id="p-med-days" class="p-med-days text-brickRed text-sm">0</b> 天</span>
             </div>
           </div>
         </div>
@@ -789,7 +808,7 @@
         <!-- 紙本 1~31 日完整表格（由 Flex 容器自動撐滿 A4 高度） -->
         <div class="paper-table-wrap">
           <table class="diary-table">
-            <tbody id="paper-table-body">
+            <tbody id="paper-table-body" class="paper-table-body">
               <!-- JS 動態渲染完整 1~31 日列 -->
             </tbody>
           </table>
@@ -799,13 +818,13 @@
         <div class="paper-med-summary mt-3 bg-beigeBg border border-violetSoft rounded-lg px-4 py-2.5 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs font-black text-violetMain">【本月各藥品使用次數統計】</div>
-            <div id="paper-med-counts-summary" class="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <div id="paper-med-counts-summary" class="paper-med-counts-summary flex flex-wrap items-center gap-2 text-xs font-bold">
               <!-- JS 動態產生（含羅莎疼 X / 8 次） -->
             </div>
           </div>
           <div class="paper-med-details-wrap pt-1.5 border-t border-beigeOdd">
             <div class="text-xs font-black text-violetMain mb-1">【當月服用急性藥物明細表】</div>
-            <div id="paper-med-details-list" class="text-xs text-gray-800 leading-relaxed flex flex-wrap gap-x-5 gap-y-1">
+            <div id="paper-med-details-list" class="paper-med-details-list text-xs text-gray-800 leading-relaxed flex flex-wrap gap-x-5 gap-y-1">
               <!-- JS 動態產生當月每日用藥明細 -->
             </div>
           </div>
@@ -814,6 +833,64 @@
       </div>
     </div>
   </section>
+
+  <!-- 專屬多頁列印容器（一般畫面隱藏，列印時顯示，每個月獨立佔滿一張 A4） -->
+  <div id="print-multi-container" class="hidden"></div>
+
+  <!-- ========================================================= -->
+  <!-- 選擇列印月份彈窗（支援單月或多月依序分頁列印）               -->
+  <!-- ========================================================= -->
+  <div id="modal-print-months" class="no-print fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-beigeOdd pb-3 shrink-0">
+        <div>
+          <h3 class="text-base font-black text-violetMain">選擇列印月份</h3>
+          <p class="text-[11px] text-gray-500 mt-0.5">每個月份獨立佔滿一張 A4，送出時由舊到新依序排列</p>
+        </div>
+        <button id="btn-close-print-months" type="button" class="w-8 h-8 rounded-full bg-beigeCard text-violetMain font-bold">✕</button>
+      </div>
+
+      <!-- 快捷操作按鈕 -->
+      <div class="grid grid-cols-3 gap-1.5 shrink-0">
+        <button id="btn-print-quick-current" type="button"
+          class="py-2 px-2 rounded-xl bg-beigeBg hover:bg-beigeCard border border-beigeOdd text-[11px] font-bold text-violetMain active:scale-95 transition">
+          僅選本月
+        </button>
+        <button id="btn-print-quick-recent3" type="button"
+          class="py-2 px-2 rounded-xl bg-beigeBg hover:bg-beigeCard border border-beigeOdd text-[11px] font-bold text-violetMain active:scale-95 transition">
+          近 3 個月（有紀錄）
+        </button>
+        <button id="btn-print-quick-all" type="button"
+          class="py-2 px-2 rounded-xl bg-beigeBg hover:bg-beigeCard border border-beigeOdd text-[11px] font-bold text-violetMain active:scale-95 transition">
+          全選有紀錄
+        </button>
+      </div>
+
+      <!-- 臨時補選空白月份 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <input id="input-add-print-month" type="month"
+          class="flex-1 px-3 py-2 rounded-xl bg-beigeBg border border-beigeOdd text-xs font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-violetMain" />
+        <button id="btn-add-print-month" type="button"
+          class="px-3.5 py-2 rounded-xl bg-violetLight hover:bg-violetSoft/60 text-violetMain font-bold text-xs active:scale-95 transition shrink-0">
+          ＋ 加入清單
+        </button>
+      </div>
+
+      <!-- 月份核取方塊清單 -->
+      <div id="print-months-list" class="overflow-y-auto space-y-2 pr-0.5 max-h-[42vh]">
+        <!-- JS 動態產生 -->
+      </div>
+
+      <!-- 確認列印按鈕 -->
+      <div class="pt-2 border-t border-beigeOdd shrink-0">
+        <button id="btn-confirm-print-months" type="button"
+          class="w-full py-3 px-4 rounded-xl bg-brickRed hover:opacity-90 text-white font-bold text-sm shadow-sm active:scale-95 transition flex items-center justify-center gap-2">
+          <span>🖨️</span>
+          <span id="btn-confirm-print-months-text">開始列印 / 另存 PDF（已選 1 個月）</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- ========================================================= -->
   <!-- 急性藥物快速選擇底部彈窗（Bottom Action Sheet）             -->
@@ -1774,30 +1851,84 @@
     }
 
     // =========================================================
-    // 6. 渲染紙本預覽表格（1～31 日完整還原）
+    // 6. 渲染紙本預覽與多月列印共用邏輯（1～31 日完整還原）
     // =========================================================
-    function renderPaperPreview() {
-      document.getElementById('p-name').textContent = profile.name || '＿＿＿＿';
-      document.getElementById('p-chart').textContent = profile.chart || '＿＿＿＿';
-      document.getElementById('p-doctor').textContent = profile.doctor || '＿＿＿＿';
-      document.getElementById('p-start').textContent = profile.startDate || '＿＿＿＿';
-      document.getElementById('p-year-month').textContent = `${currentYear} 年 ${pad2(currentMonth)} 月`;
+    function buildPaperSheetInnerHtml() {
+      return `
+        <!-- 紙本表頭：標題方塊 + 基本資料 + 年月與統計 -->
+        <div class="paper-header flex items-end justify-between border-b-2 border-violetMain pb-3 mb-3">
+          <div class="flex items-center">
+            <span class="paper-title-box">頭</span>
+            <span class="paper-title-box">痛</span>
+            <span class="paper-title-box">日</span>
+            <span class="paper-title-box">記</span>
+            <div class="ml-3">
+              <div class="paper-header-title text-lg font-black text-violetMain tracking-wider">頭痛不投降・提早治療，頭痛不再來</div>
+              <div class="paper-header-meta text-xs text-gray-600 mt-1 flex flex-wrap gap-x-5 gap-y-1">
+                <span>病人姓名：<b class="p-name text-gray-900">＿＿＿＿</b></span>
+                <span>病歷號碼：<b class="p-chart text-gray-900">＿＿＿＿</b></span>
+                <span>主治醫師：<b class="p-doctor text-gray-900">＿＿＿＿</b></span>
+                <span>日記開始時間：<b class="p-start text-gray-900">＿＿＿＿</b></span>
+              </div>
+            </div>
+          </div>
 
-      const st = calculateMonthStats(currentYear, currentMonth);
-      document.getElementById('p-head-days').textContent = st.headacheDays;
-      document.getElementById('p-head-count').textContent = st.headacheCount;
-      document.getElementById('p-severe-days').textContent = st.severeDays;
-      document.getElementById('p-med-days').textContent = st.medDays;
+          <div class="text-right shrink-0">
+            <div class="p-year-month text-2xl font-black text-violetMain tracking-wide"></div>
+            <div class="paper-header-stats text-xs font-bold text-gray-700 mt-1 flex items-center justify-end gap-3">
+              <span>頭痛天數：<b class="p-head-days text-violetMain text-sm">0</b> 天</span>
+              <span>頭痛次數：<b class="p-head-count text-violetDark text-sm">0</b> 次</span>
+              <span>大痛天數：<b class="p-severe-days text-red-600 text-sm">0</b> 天</span>
+              <span>服用急性藥：<b class="p-med-days text-brickRed text-sm">0</b> 天</span>
+            </div>
+          </div>
+        </div>
 
-      const daysInMonth = getDaysInMonth(currentYear, currentMonth);
-      const tbody = document.getElementById('paper-table-body');
+        <!-- 紙本 1~31 日完整表格（由 Flex 容器自動撐滿 A4 高度） -->
+        <div class="paper-table-wrap">
+          <table class="diary-table">
+            <tbody class="paper-table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- 回診明細區：本月各藥品使用次數統計 + 當月服用急性藥物明細表 -->
+        <div class="paper-med-summary mt-3 bg-beigeBg border border-violetSoft rounded-lg px-4 py-2.5 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-black text-violetMain">【本月各藥品使用次數統計】</div>
+            <div class="paper-med-counts-summary flex flex-wrap items-center gap-2 text-xs font-bold"></div>
+          </div>
+          <div class="paper-med-details-wrap pt-1.5 border-t border-beigeOdd">
+            <div class="text-xs font-black text-violetMain mb-1">【當月服用急性藥物明細表】</div>
+            <div class="paper-med-details-list text-xs text-gray-800 leading-relaxed flex flex-wrap gap-x-5 gap-y-1"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPaperSheetContent(sheetEl, year, month) {
+      if (!sheetEl) return;
+
+      sheetEl.querySelector('.p-name').textContent = profile.name || '＿＿＿＿';
+      sheetEl.querySelector('.p-chart').textContent = profile.chart || '＿＿＿＿';
+      sheetEl.querySelector('.p-doctor').textContent = profile.doctor || '＿＿＿＿';
+      sheetEl.querySelector('.p-start').textContent = profile.startDate || '＿＿＿＿';
+      sheetEl.querySelector('.p-year-month').textContent = `${year} 年 ${pad2(month)} 月`;
+
+      const st = calculateMonthStats(year, month);
+      sheetEl.querySelector('.p-head-days').textContent = st.headacheDays;
+      sheetEl.querySelector('.p-head-count').textContent = st.headacheCount;
+      sheetEl.querySelector('.p-severe-days').textContent = st.severeDays;
+      sheetEl.querySelector('.p-med-days').textContent = st.medDays;
+
+      const daysInMonth = getDaysInMonth(year, month);
+      const tbody = sheetEl.querySelector('.paper-table-body');
 
       function buildDayCells(renderFn) {
         let cells = '';
         for (let d = 1; d <= 31; d++) {
           const isValid = d <= daysInMonth;
           const cls = !isValid ? 'day-invalid' : (d % 2 === 1 ? 'day-odd' : 'day-even');
-          const raw = isValid ? records[formatDateKey(currentYear, currentMonth, d)] : null;
+          const raw = isValid ? records[formatDateKey(year, month, d)] : null;
           const rec = raw ? normalizeRecord(raw) : null;
           cells += `<td class="${cls}">${isValid ? renderFn(rec, d) : ''}</td>`;
         }
@@ -1855,7 +1986,7 @@
 
       const monthOtherSymptoms = [];
       for (let d = 1; d <= daysInMonth; d++) {
-        const raw = records[formatDateKey(currentYear, currentMonth, d)];
+        const raw = records[formatDateKey(year, month, d)];
         if (!raw) continue;
         const rec = normalizeRecord(raw);
         (rec.otherSymptoms || []).forEach(sym => {
@@ -1917,13 +2048,13 @@
       tbody.innerHTML = html;
 
       // 當月各藥品使用次數統計與明細表
-      const countsSummary = document.getElementById('paper-med-counts-summary');
-      const detailsList = document.getElementById('paper-med-details-list');
+      const countsSummary = sheetEl.querySelector('.paper-med-counts-summary');
+      const detailsList = sheetEl.querySelector('.paper-med-details-list');
       const medEntries = [];
       const medCountMap = {};
 
       for (let d = 1; d <= daysInMonth; d++) {
-        const raw = records[formatDateKey(currentYear, currentMonth, d)];
+        const raw = records[formatDateKey(year, month, d)];
         if (!raw) continue;
         const rec = normalizeRecord(raw);
         const list = (rec.acuteMeds || []).map(m => m.trim()).filter(Boolean);
@@ -1931,7 +2062,7 @@
           list.forEach(name => {
             medCountMap[name] = (medCountMap[name] || 0) + 1;
           });
-          medEntries.push(`<span><b class="text-violetMain">${currentMonth}/${d}</b>（${escapeHtml(list.join('、'))}）</span>`);
+          medEntries.push(`<span><b class="text-violetMain">${month}/${d}</b>（${escapeHtml(list.join('、'))}）</span>`);
         }
       }
 
@@ -1955,16 +2086,142 @@
         : '<span class="text-gray-400">本月尚無服用急性藥物紀錄</span>';
 
       // 依當月自訂症狀列數與用藥明細筆數自動微調列印字級密度，維持單頁滿版不截斷
-      const sheet = document.getElementById('printable-sheet');
       const extraSymRows = Math.max(0, monthOtherSymptoms.length - 1);
       const medLinesEstimate = Math.ceil(medEntries.length / 6);
       const densityScore = extraSymRows + Math.max(0, medLinesEstimate - 2);
-      sheet.classList.toggle('print-compact', densityScore >= 2 && densityScore <= 3);
-      sheet.classList.toggle('print-ultra-compact', densityScore >= 4);
+      sheetEl.classList.toggle('print-compact', densityScore >= 2 && densityScore <= 3);
+      sheetEl.classList.toggle('print-ultra-compact', densityScore >= 4);
+    }
+
+    function renderPaperPreview() {
+      renderPaperSheetContent(document.getElementById('printable-sheet'), currentYear, currentMonth);
     }
 
     // =========================================================
-    // 7. 統一檔案下載（預設存至手機 Download 資料夾）、PNG 與直接匯出單頁 A4 橫式滿版 PDF
+    // 6-B. 多月份選擇與多頁列印容器管理
+    // =========================================================
+    let printMonthExtraKeys = [];
+    let printMonthSelectedSet = new Set();
+
+    function getCurrentMonthKey() {
+      return `${currentYear}-${pad2(currentMonth)}`;
+    }
+
+    function getRecordedMonthDayCounts() {
+      const counts = {};
+      Object.keys(records).forEach(dateKey => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return;
+        const rec = normalizeRecord(records[dateKey]);
+        if (isRecordEmpty(rec)) return;
+        const ym = dateKey.slice(0, 7);
+        counts[ym] = (counts[ym] || 0) + 1;
+      });
+      return counts;
+    }
+
+    function updatePrintConfirmButton() {
+      const count = printMonthSelectedSet.size;
+      const textEl = document.getElementById('btn-confirm-print-months-text');
+      if (textEl) {
+        textEl.textContent = `開始列印 / 另存 PDF（已選 ${count} 個月）`;
+      }
+    }
+
+    function renderPrintMonthsList() {
+      const listEl = document.getElementById('print-months-list');
+      const dayCounts = getRecordedMonthDayCounts();
+      const curKey = getCurrentMonthKey();
+
+      const keySet = new Set([curKey, ...Object.keys(dayCounts), ...printMonthExtraKeys]);
+      const sortedDesc = Array.from(keySet).sort((a, b) => b.localeCompare(a));
+
+      listEl.innerHTML = sortedDesc.map(ym => {
+        const [yStr, mStr] = ym.split('-');
+        const count = dayCounts[ym] || 0;
+        const checked = printMonthSelectedSet.has(ym);
+        const isCurrent = ym === curKey;
+        const rowCls = checked
+          ? 'bg-violetLight/70 border-violetMain'
+          : 'bg-beigeBg border-beigeOdd hover:bg-beigeCard';
+        return `
+          <label class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border cursor-pointer transition ${rowCls}">
+            <div class="flex items-center gap-2.5">
+              <input type="checkbox" data-print-month="${ym}" ${checked ? 'checked' : ''}
+                class="print-month-checkbox w-4 h-4 accent-violetMain rounded cursor-pointer" />
+              <span class="text-sm font-bold text-gray-800">${yStr}年 ${mStr}月</span>
+              ${isCurrent ? '<span class="px-1.5 py-0.5 rounded-md bg-violetMain text-white text-[10px] font-bold">本月</span>' : ''}
+            </div>
+            <span class="text-xs font-bold ${count > 0 ? 'text-violetMain' : 'text-gray-400'}">有紀錄 ${count} 天</span>
+          </label>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.print-month-checkbox').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const ym = cb.dataset.printMonth;
+          if (cb.checked) printMonthSelectedSet.add(ym);
+          else printMonthSelectedSet.delete(ym);
+          renderPrintMonthsList();
+        });
+      });
+
+      updatePrintConfirmButton();
+    }
+
+    function openPrintMonthsModal() {
+      printMonthExtraKeys = [];
+      printMonthSelectedSet = new Set([getCurrentMonthKey()]);
+      document.getElementById('input-add-print-month').value = '';
+      renderPrintMonthsList();
+      document.getElementById('modal-print-months').classList.remove('hidden');
+    }
+
+    function closePrintMonthsModal() {
+      document.getElementById('modal-print-months').classList.add('hidden');
+    }
+
+    function populatePrintMultiContainer(monthKeys) {
+      const container = document.getElementById('print-multi-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const sortedAsc = Array.from(new Set(monthKeys))
+        .filter(k => /^\d{4}-\d{2}$/.test(k))
+        .sort((a, b) => a.localeCompare(b));
+
+      sortedAsc.forEach(ym => {
+        const [y, m] = ym.split('-').map(Number);
+        const slot = document.createElement('div');
+        slot.className = 'print-page-slot';
+
+        const sheet = document.createElement('div');
+        sheet.className = 'paper-sheet';
+        sheet.innerHTML = buildPaperSheetInnerHtml();
+
+        renderPaperSheetContent(sheet, y, m);
+        slot.appendChild(sheet);
+        container.appendChild(slot);
+      });
+    }
+
+    function clearPrintMultiContainer() {
+      const container = document.getElementById('print-multi-container');
+      if (container) container.innerHTML = '';
+    }
+
+    function startMultiMonthPrint() {
+      if (printMonthSelectedSet.size === 0) {
+        showToast('請至少選擇 1 個月份');
+        return;
+      }
+      const sortedAsc = Array.from(printMonthSelectedSet).sort((a, b) => a.localeCompare(b));
+      populatePrintMultiContainer(sortedAsc);
+      closePrintMonthsModal();
+      window.print();
+    }
+
+    // =========================================================
+    // 7. 統一檔案下載（預設存至手機 Download 資料夾）與高畫質 PNG 匯出
     // =========================================================
     function triggerBlobDownload(blob, filename) {
       const url = URL.createObjectURL(blob);
@@ -2023,76 +2280,6 @@
       } finally {
         btn.disabled = false;
         btnText.textContent = '產生 A4 橫式高畫質圖片（PNG）';
-      }
-    }
-
-    async function generateDirectPDF() {
-      const btn = document.getElementById('btn-save-pdf');
-      const btnText = document.getElementById('btn-save-pdf-text');
-      const sheet = document.getElementById('printable-sheet');
-
-      if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
-        showToast('離線狀態改以系統列印另存 PDF');
-        renderPaperPreview();
-        window.print();
-        return;
-      }
-
-      btn.disabled = true;
-      btnText.textContent = '⏳ 正在產生單頁 A4 橫式滿版 PDF...';
-
-      try {
-        renderPaperPreview();
-        const canvas = await html2canvas(sheet, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          width: 1420,
-          windowWidth: 1480
-        });
-
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({
-          orientation: 'landscape',
-          unit: 'mm',
-          format: 'a4',
-          compress: true
-        });
-
-        const pageW = pdf.internal.pageSize.getWidth();  // 297mm
-        const pageH = pdf.internal.pageSize.getHeight(); // 210mm
-        const margin = 3;
-        const maxW = pageW - margin * 2;                 // 291mm
-        const maxH = pageH - margin * 2;                 // 204mm
-
-        const imgRatio = canvas.width / canvas.height;
-        const boxRatio = maxW / maxH;
-
-        let drawW = maxW;
-        let drawH = maxW / imgRatio;
-        if (imgRatio < boxRatio) {
-          drawH = maxH;
-          drawW = maxH * imgRatio;
-        }
-
-        const offsetX = (pageW - drawW) / 2;
-        const offsetY = (pageH - drawH) / 2;
-
-        const imgData = canvas.toDataURL('image/png');
-        pdf.addImage(imgData, 'PNG', offsetX, offsetY, drawW, drawH, undefined, 'FAST');
-
-        const filename = `頭痛日記_${currentYear}年${pad2(currentMonth)}月.pdf`;
-        const pdfBlob = pdf.output('blob');
-        triggerBlobDownload(pdfBlob, filename);
-        showToast('✅ 已另存單頁 A4 橫式滿版 PDF（預設於 Download 資料夾）');
-      } catch (err) {
-        console.error('產生 PDF 失敗', err);
-        showToast('產生 PDF 失敗，改以系統列印');
-        renderPaperPreview();
-        window.print();
-      } finally {
-        btn.disabled = false;
-        btnText.textContent = '另存單頁 A4 橫式滿版 PDF';
       }
     }
 
@@ -2314,15 +2501,67 @@
         showToast('✅ 已觸發下載 PNG（預設於 Download 資料夾）');
       });
 
-      // 直接另存單頁 A4 橫式滿版 PDF（預設存至手機 Download 資料夾）
-      document.getElementById('btn-save-pdf').addEventListener('click', generateDirectPDF);
-
-      // 系統列印（支援直向自動旋轉 90° 滿版／橫向滿版）
-      document.getElementById('btn-print-pdf').addEventListener('click', () => {
-        renderPaperPreview();
-        window.print();
+      // 系統列印／另存 PDF（開啟單月或多月選擇彈窗）
+      const modalPrintMonths = document.getElementById('modal-print-months');
+      document.getElementById('btn-print-pdf').addEventListener('click', openPrintMonthsModal);
+      document.getElementById('btn-close-print-months').addEventListener('click', closePrintMonthsModal);
+      modalPrintMonths.addEventListener('click', (e) => {
+        if (e.target === modalPrintMonths) closePrintMonthsModal();
       });
-      window.addEventListener('beforeprint', renderPaperPreview);
+
+      document.getElementById('btn-print-quick-current').addEventListener('click', () => {
+        printMonthSelectedSet = new Set([getCurrentMonthKey()]);
+        renderPrintMonthsList();
+      });
+
+      document.getElementById('btn-print-quick-recent3').addEventListener('click', () => {
+        const recordedDesc = Object.keys(getRecordedMonthDayCounts()).sort((a, b) => b.localeCompare(a));
+        if (recordedDesc.length === 0) {
+          printMonthSelectedSet = new Set([getCurrentMonthKey()]);
+          showToast('目前尚無歷史紀錄，已為您勾選本月');
+        } else {
+          printMonthSelectedSet = new Set(recordedDesc.slice(0, 3));
+        }
+        renderPrintMonthsList();
+      });
+
+      document.getElementById('btn-print-quick-all').addEventListener('click', () => {
+        const recordedKeys = Object.keys(getRecordedMonthDayCounts());
+        if (recordedKeys.length === 0) {
+          printMonthSelectedSet = new Set([getCurrentMonthKey()]);
+          showToast('目前尚無歷史紀錄，已為您勾選本月');
+        } else {
+          printMonthSelectedSet = new Set(recordedKeys);
+        }
+        renderPrintMonthsList();
+      });
+
+      document.getElementById('btn-add-print-month').addEventListener('click', () => {
+        const inputEl = document.getElementById('input-add-print-month');
+        const ym = (inputEl.value || '').trim();
+        if (!/^\d{4}-\d{2}$/.test(ym)) {
+          showToast('請先選擇要加入的月份');
+          return;
+        }
+        if (!printMonthExtraKeys.includes(ym)) {
+          printMonthExtraKeys.push(ym);
+        }
+        printMonthSelectedSet.add(ym);
+        inputEl.value = '';
+        renderPrintMonthsList();
+        const [yStr, mStr] = ym.split('-');
+        showToast(`已加入 ${yStr}年 ${mStr}月`);
+      });
+
+      document.getElementById('btn-confirm-print-months').addEventListener('click', startMultiMonthPrint);
+
+      window.addEventListener('beforeprint', () => {
+        const container = document.getElementById('print-multi-container');
+        if (container && container.children.length === 0) {
+          populatePrintMultiContainer([getCurrentMonthKey()]);
+        }
+      });
+      window.addEventListener('afterprint', clearPrintMultiContainer);
 
       // 設定與備份 Modal
       const modalSettings = document.getElementById('modal-settings');
