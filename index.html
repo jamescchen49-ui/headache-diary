@@ -66,15 +66,29 @@
     }
 
     /* =========================================================
-       紙本表格專屬樣式（固定 1420px 寬度確保產圖絕對不跑版）
+       紙本表格專屬樣式（1420×990 對應 A4 橫式 1.43:1 滿版比例）
        ========================================================= */
     .paper-sheet {
       background: #ffffff;
       width: 1420px;
       min-width: 1420px;
-      padding: 24px 28px;
+      min-height: 990px;
+      padding: 20px 24px;
       box-sizing: border-box;
       color: #2d2636;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .paper-header,
+    .paper-med-summary {
+      flex: 0 0 auto;
+    }
+
+    .paper-table-wrap {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
     }
 
     .paper-title-box {
@@ -94,9 +108,11 @@
 
     .diary-table {
       width: 100%;
+      height: 100%;
+      flex: 1 1 auto;
       border-collapse: collapse;
       table-layout: fixed;
-      font-size: 12.5px;
+      font-size: 13px;
     }
 
     .diary-table th,
@@ -105,7 +121,7 @@
       text-align: center;
       vertical-align: middle;
       padding: 2px 1px;
-      height: 25px;
+      height: 33px;
       overflow: hidden;
     }
 
@@ -120,7 +136,7 @@
       background-color: #5a4371 !important;
       color: #ffffff !important;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 13.5px;
     }
 
     .diary-table .sub-label {
@@ -137,7 +153,7 @@
       text-align: left;
       padding-left: 12px;
       font-weight: 600;
-      font-size: 12px;
+      font-size: 12.5px;
     }
 
     .diary-table .day-odd {
@@ -164,29 +180,29 @@
     }
 
     /* 疼痛數字與標記著色 */
-    .sev-1 { color: #15803d; font-weight: 900; font-size: 14px; }
-    .sev-2 { color: #c2410c; font-weight: 900; font-size: 14px; }
-    .sev-3 { color: #b91c1c; font-weight: 900; font-size: 15px; }
-    .check-mark { color: #422f56; font-weight: 900; font-size: 14px; }
-    .check-med { color: #c85a32; font-weight: 900; font-size: 14px; }
+    .sev-1 { color: #15803d; font-weight: 900; font-size: 15px; }
+    .sev-2 { color: #c2410c; font-weight: 900; font-size: 15px; }
+    .sev-3 { color: #b91c1c; font-weight: 900; font-size: 16px; }
+    .check-mark { color: #422f56; font-weight: 900; font-size: 15px; }
+    .check-med { color: #c85a32; font-weight: 900; font-size: 15px; }
 
     /* =========================================================
-       專屬列印樣式：A4 橫式單頁滿版、保留背景色、隱藏非列印元件
+       專屬列印樣式：支援系統列印橫向／縱向自動旋轉 90° 單頁滿版
        ========================================================= */
     @media print {
       @page {
-        size: A4 landscape;
-        margin: 4mm;
+        size: auto;
+        margin: 3mm;
       }
 
       html, body {
         background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
-        width: 100% !important;
-        height: auto !important;
+        width: 100vw !important;
+        height: 98.5vh !important;
         min-height: 0 !important;
-        overflow: visible !important;
+        overflow: hidden !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
@@ -199,8 +215,10 @@
         display: block !important;
         padding: 0 !important;
         margin: 0 !important;
-        width: 100% !important;
+        width: 100vw !important;
+        height: 98.5vh !important;
         max-width: none !important;
+        overflow: hidden !important;
       }
 
       #tab-preview > * {
@@ -208,7 +226,10 @@
       }
 
       .preview-scroll-wrapper {
-        overflow: visible !important;
+        position: relative !important;
+        width: 100vw !important;
+        height: 98.5vh !important;
+        overflow: hidden !important;
         box-shadow: none !important;
         border: none !important;
         border-radius: 0 !important;
@@ -218,11 +239,16 @@
       }
 
       .paper-sheet {
-        width: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100vw !important;
+        height: 98.5vh !important;
         min-width: 0 !important;
-        max-width: 100% !important;
-        padding: 0 !important;
+        min-height: 0 !important;
+        max-width: none !important;
+        padding: 1.5mm 2mm !important;
         margin: 0 !important;
+        box-sizing: border-box !important;
         box-shadow: none !important;
         border: none !important;
         break-inside: avoid !important;
@@ -230,9 +256,17 @@
       }
 
       .paper-header {
+        flex: 0 0 auto !important;
         align-items: center !important;
-        padding-bottom: 6px !important;
-        margin-bottom: 6px !important;
+        padding-bottom: 5px !important;
+        margin-bottom: 5px !important;
+      }
+
+      .paper-table-wrap {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
       }
 
       .paper-title-box {
@@ -245,14 +279,14 @@
       }
 
       .paper-header-title {
-        font-size: 13.5px !important;
+        font-size: 14px !important;
         line-height: 1.2 !important;
       }
 
       .paper-header-meta {
-        font-size: 9.5px !important;
+        font-size: 10px !important;
         margin-top: 2px !important;
-        gap: 2px 8px !important;
+        gap: 2px 10px !important;
         flex-wrap: nowrap !important;
       }
 
@@ -262,41 +296,44 @@
       }
 
       #p-year-month {
-        font-size: 17px !important;
+        font-size: 18px !important;
         line-height: 1.15 !important;
       }
 
       .paper-header-stats {
-        font-size: 9.5px !important;
+        font-size: 10px !important;
         margin-top: 2px !important;
-        gap: 6px !important;
+        gap: 8px !important;
       }
 
       .paper-header-stats b {
-        font-size: 11px !important;
+        font-size: 11.5px !important;
       }
 
       .diary-table {
-        font-size: 10.5px !important;
+        width: 100% !important;
+        height: 100% !important;
+        flex: 1 1 auto !important;
+        font-size: 11.5px !important;
         line-height: 1.15 !important;
       }
 
       .diary-table th,
       .diary-table td {
-        height: 22.5px !important;
+        height: auto !important;
         padding: 1px 1px !important;
-        font-size: 10.5px !important;
+        font-size: 11.5px !important;
         line-height: 1.15 !important;
       }
 
       .diary-table .col-label {
-        width: 152px !important;
+        width: 155px !important;
         padding-left: 7px !important;
         padding-right: 4px !important;
       }
 
       .diary-table .section-head {
-        font-size: 10.5px !important;
+        font-size: 11px !important;
       }
 
       .diary-table .section-head span {
@@ -306,21 +343,22 @@
 
       .diary-table .sub-label {
         padding-left: 12px !important;
-        font-size: 10px !important;
+        font-size: 10.5px !important;
       }
 
       .diary-table .legend-cell {
-        font-size: 10px !important;
+        font-size: 10.5px !important;
         padding-left: 8px !important;
       }
 
       .sev-1, .sev-2, .sev-3, .check-mark, .check-med {
-        font-size: 11.5px !important;
+        font-size: 13px !important;
         line-height: 1 !important;
       }
 
       .paper-med-summary {
-        margin-top: 6px !important;
+        flex: 0 0 auto !important;
+        margin-top: 5px !important;
         padding: 6px 10px !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
@@ -349,20 +387,21 @@
         gap: 2px 12px !important;
       }
 
-      /* 當月自訂症狀或用藥明細較多時自動微調列高，確保仍維持單頁 A4 橫式滿版 */
+      /* 當月自訂症狀或用藥明細較多時自動微調字級與內距，維持單頁滿版不截斷 */
       .paper-sheet.print-compact .paper-header {
         padding-bottom: 4px !important;
         margin-bottom: 4px !important;
       }
       .paper-sheet.print-compact .paper-title-box {
-        width: 28px !important;
-        height: 28px !important;
-        font-size: 16px !important;
+        width: 26px !important;
+        height: 26px !important;
+        font-size: 15px !important;
       }
       .paper-sheet.print-compact .diary-table th,
       .paper-sheet.print-compact .diary-table td {
-        height: 18px !important;
-        font-size: 9.5px !important;
+        height: auto !important;
+        font-size: 10px !important;
+        padding: 0.5px 1px !important;
       }
       .paper-sheet.print-compact .diary-table .section-head span {
         font-size: 8px !important;
@@ -372,7 +411,7 @@
       .paper-sheet.print-compact .sev-3,
       .paper-sheet.print-compact .check-mark,
       .paper-sheet.print-compact .check-med {
-        font-size: 10.5px !important;
+        font-size: 11.5px !important;
       }
       .paper-sheet.print-compact .paper-med-summary {
         margin-top: 4px !important;
@@ -395,8 +434,8 @@
       }
       .paper-sheet.print-ultra-compact .diary-table th,
       .paper-sheet.print-ultra-compact .diary-table td {
-        height: 15.5px !important;
-        font-size: 8.5px !important;
+        height: auto !important;
+        font-size: 9px !important;
         padding: 0 1px !important;
       }
       .paper-sheet.print-ultra-compact .diary-table .section-head span {
@@ -407,7 +446,7 @@
       .paper-sheet.print-ultra-compact .sev-3,
       .paper-sheet.print-ultra-compact .check-mark,
       .paper-sheet.print-ultra-compact .check-med {
-        font-size: 9.5px !important;
+        font-size: 10px !important;
       }
       .paper-sheet.print-ultra-compact .paper-med-summary {
         margin-top: 3px !important;
@@ -420,12 +459,12 @@
       }
     }
 
-    /* 手機列印預設為「縱向」時，自動向右旋轉 90° 並撐滿單張 A4 滿版，無需手動切換方向 */
+    /* 手機列印預設為「縱向」時，自動向右旋轉 90° 並同時撐滿寬與高（滿版不留白） */
     @media print and (orientation: portrait) {
       .preview-scroll-wrapper {
         position: relative !important;
         width: 100vw !important;
-        height: 99vh !important;
+        height: 98.5vh !important;
         overflow: hidden !important;
       }
 
@@ -433,40 +472,13 @@
         position: absolute !important;
         top: 0 !important;
         left: 100% !important;
-        width: 99vh !important;
+        width: 98.5vh !important;
+        height: 100vw !important;
         min-width: 0 !important;
+        min-height: 0 !important;
         max-width: none !important;
         transform-origin: top left !important;
         transform: rotate(90deg) !important;
-      }
-
-      .paper-title-box {
-        width: 24px !important;
-        height: 24px !important;
-        font-size: 14px !important;
-        margin-right: 3px !important;
-      }
-
-      .paper-header-title {
-        font-size: 12px !important;
-      }
-
-      .paper-header-meta {
-        font-size: 8.5px !important;
-        gap: 1px 6px !important;
-      }
-
-      #p-year-month {
-        font-size: 14px !important;
-      }
-
-      .paper-header-stats {
-        font-size: 8.5px !important;
-        gap: 5px !important;
-      }
-
-      .paper-header-stats b {
-        font-size: 9.5px !important;
       }
     }
   </style>
@@ -774,12 +786,14 @@
           </div>
         </div>
 
-        <!-- 紙本 1~31 日完整表格 -->
-        <table class="diary-table">
-          <tbody id="paper-table-body">
-            <!-- JS 動態渲染完整 1~31 日列 -->
-          </tbody>
-        </table>
+        <!-- 紙本 1~31 日完整表格（由 Flex 容器自動撐滿 A4 高度） -->
+        <div class="paper-table-wrap">
+          <table class="diary-table">
+            <tbody id="paper-table-body">
+              <!-- JS 動態渲染完整 1~31 日列 -->
+            </tbody>
+          </table>
+        </div>
 
         <!-- 回診明細區：本月各藥品使用次數統計 + 當月服用急性藥物明細表 -->
         <div class="paper-med-summary mt-3 bg-beigeBg border border-violetSoft rounded-lg px-4 py-2.5 space-y-2">
@@ -1534,9 +1548,7 @@
     }
 
     /**
-     * 確保「其它」伴隨症狀永遠只保留一筆預設空白欄位：
-     * - 編輯填入文字時自動新增一筆預設「其它」欄位
-     * - 刪除內容變為空白時移除多餘空白欄，僅保留一筆預設「其它」欄位
+     * 確保「其它」伴隨症狀永遠只保留一筆預設空白欄位
      */
     function enforceOtherSymptomSlots(symContainer, activeInput = null, isBlur = false) {
       const items = Array.from(symContainer.querySelectorAll('.other-sym-item'));
@@ -1942,7 +1954,7 @@
         ? medEntries.join('')
         : '<span class="text-gray-400">本月尚無服用急性藥物紀錄</span>';
 
-      // 依當月自訂症狀列數與用藥明細筆數自動微調列印密度，確保維持單頁 A4 橫式滿版
+      // 依當月自訂症狀列數與用藥明細筆數自動微調列印字級密度，維持單頁滿版不截斷
       const sheet = document.getElementById('printable-sheet');
       const extraSymRows = Math.max(0, monthOtherSymptoms.length - 1);
       const medLinesEstimate = Math.ceil(medEntries.length / 6);
@@ -2049,9 +2061,9 @@
 
         const pageW = pdf.internal.pageSize.getWidth();  // 297mm
         const pageH = pdf.internal.pageSize.getHeight(); // 210mm
-        const margin = 4;
-        const maxW = pageW - margin * 2;                 // 289mm
-        const maxH = pageH - margin * 2;                 // 202mm
+        const margin = 3;
+        const maxW = pageW - margin * 2;                 // 291mm
+        const maxH = pageH - margin * 2;                 // 204mm
 
         const imgRatio = canvas.width / canvas.height;
         const boxRatio = maxW / maxH;
