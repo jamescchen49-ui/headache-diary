@@ -74,6 +74,9 @@
       min-height: 990px;
       padding: 20px 24px;
       box-sizing: border-box;
+      overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
       color: #2d2636;
       display: flex;
       flex-direction: column;
@@ -86,6 +89,8 @@
 
     .paper-table-wrap {
       flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
     }
@@ -114,6 +119,14 @@
       font-size: 13px;
     }
 
+    .diary-table col.col-label-col {
+      width: 13%;
+    }
+
+    .diary-table col.col-day-col {
+      width: 2.806%;
+    }
+
     .diary-table th,
     .diary-table td {
       border: 1px solid #7e6b96;
@@ -125,7 +138,6 @@
     }
 
     .diary-table .col-label {
-      width: 185px;
       text-align: left;
       padding-left: 10px;
       padding-right: 6px;
@@ -184,6 +196,58 @@
     .sev-3 { color: #b91c1c; font-weight: 900; font-size: 16px; }
     .check-mark { color: #422f56; font-weight: 900; font-size: 15px; }
     .check-med { color: #c85a32; font-weight: 900; font-size: 15px; }
+
+    /* 急性藥物儲存格與明細防溢出／自動縮字樣式 */
+    .diary-table td.med-day-cell {
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      line-height: 1.05;
+      padding: 1px;
+    }
+
+    .med-cell-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      gap: 1px;
+    }
+
+    .med-cell-qty {
+      font-size: 9px;
+      font-weight: 800;
+      color: #5a4371;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .paper-med-entry {
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+      padding: 0 1px;
+    }
+
+    .paper-med-entry.med-entry-sm {
+      font-size: 0.9em;
+      line-height: 1.22;
+    }
+
+    .paper-med-entry.med-entry-xs {
+      font-size: 0.82em;
+      line-height: 1.15;
+    }
+
+    /* 畫面預覽／PNG 在當月明細很多時同步微縮字級，維持 A4 橫式比例 */
+    .paper-sheet.print-ultra-compact .paper-med-details-list,
+    .paper-sheet.print-micro-compact .paper-med-details-list {
+      font-size: 11px;
+      line-height: 1.3;
+      gap: 2px 14px;
+    }
 
     /* =========================================================
        專屬列印樣式：支援單月／多月各自單頁滿版（橫向／縱向自動旋轉 90°）
@@ -252,6 +316,7 @@
         padding: 1.5mm 2mm !important;
         margin: 0 !important;
         box-sizing: border-box !important;
+        overflow: hidden !important;
         box-shadow: none !important;
         border: none !important;
         break-inside: avoid !important;
@@ -268,6 +333,7 @@
       .paper-table-wrap {
         flex: 1 1 0 !important;
         min-height: 0 !important;
+        overflow: hidden !important;
         display: flex !important;
         flex-direction: column !important;
       }
@@ -316,9 +382,18 @@
       .diary-table {
         width: 100% !important;
         height: 100% !important;
+        table-layout: fixed !important;
         flex: 1 1 auto !important;
         font-size: 11.5px !important;
         line-height: 1.15 !important;
+      }
+
+      .diary-table col.col-label-col {
+        width: 12.5% !important;
+      }
+
+      .diary-table col.col-day-col {
+        width: 2.822% !important;
       }
 
       .diary-table th,
@@ -330,7 +405,6 @@
       }
 
       .diary-table .col-label {
-        width: 155px !important;
         padding-left: 7px !important;
         padding-right: 4px !important;
       }
@@ -359,10 +433,24 @@
         line-height: 1 !important;
       }
 
+      .diary-table td.med-day-cell {
+        white-space: normal !important;
+        word-break: break-word !important;
+        overflow-wrap: anywhere !important;
+        line-height: 1 !important;
+        padding: 0.5px !important;
+      }
+
+      .med-cell-qty {
+        font-size: 7.5px !important;
+        line-height: 1 !important;
+      }
+
       .paper-med-summary {
         flex: 0 0 auto !important;
         margin-top: 5px !important;
         padding: 6px 10px !important;
+        overflow: hidden !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
@@ -386,8 +474,8 @@
 
       .paper-med-details-list {
         font-size: 10px !important;
-        line-height: 1.35 !important;
-        gap: 2px 12px !important;
+        line-height: 1.3 !important;
+        gap: 2px 10px !important;
       }
 
       /* 當月自訂症狀或用藥明細較多時自動微調字級與內距，維持單頁滿版不截斷 */
@@ -416,14 +504,17 @@
       .paper-sheet.print-compact .check-med {
         font-size: 11.5px !important;
       }
+      .paper-sheet.print-compact .med-cell-qty {
+        font-size: 7px !important;
+      }
       .paper-sheet.print-compact .paper-med-summary {
         margin-top: 4px !important;
         padding: 5px 8px !important;
       }
       .paper-sheet.print-compact .paper-med-details-list {
         font-size: 9px !important;
-        line-height: 1.3 !important;
-        gap: 1px 10px !important;
+        line-height: 1.25 !important;
+        gap: 1px 8px !important;
       }
 
       .paper-sheet.print-ultra-compact .paper-header {
@@ -451,14 +542,69 @@
       .paper-sheet.print-ultra-compact .check-med {
         font-size: 10px !important;
       }
+      .paper-sheet.print-ultra-compact .med-cell-qty {
+        font-size: 6.5px !important;
+      }
       .paper-sheet.print-ultra-compact .paper-med-summary {
         margin-top: 3px !important;
         padding: 4px 8px !important;
       }
+      .paper-sheet.print-ultra-compact .paper-med-counts-summary {
+        font-size: 9px !important;
+        gap: 4px !important;
+      }
       .paper-sheet.print-ultra-compact .paper-med-details-list {
         font-size: 8.5px !important;
-        line-height: 1.25 !important;
-        gap: 1px 8px !important;
+        line-height: 1.2 !important;
+        gap: 1px 7px !important;
+      }
+
+      .paper-sheet.print-micro-compact .paper-header {
+        padding-bottom: 2px !important;
+        margin-bottom: 2px !important;
+      }
+      .paper-sheet.print-micro-compact .paper-title-box {
+        width: 22px !important;
+        height: 22px !important;
+        font-size: 13px !important;
+      }
+      .paper-sheet.print-micro-compact .diary-table th,
+      .paper-sheet.print-micro-compact .diary-table td {
+        height: auto !important;
+        font-size: 8.5px !important;
+        padding: 0 0.5px !important;
+      }
+      .paper-sheet.print-micro-compact .diary-table .section-head span {
+        font-size: 7px !important;
+      }
+      .paper-sheet.print-micro-compact .sev-1,
+      .paper-sheet.print-micro-compact .sev-2,
+      .paper-sheet.print-micro-compact .sev-3,
+      .paper-sheet.print-micro-compact .check-mark,
+      .paper-sheet.print-micro-compact .check-med {
+        font-size: 9.5px !important;
+      }
+      .paper-sheet.print-micro-compact .med-cell-qty {
+        font-size: 6px !important;
+      }
+      .paper-sheet.print-micro-compact .paper-med-summary {
+        margin-top: 2px !important;
+        padding: 3px 6px !important;
+      }
+      .paper-sheet.print-micro-compact .paper-med-summary > * + * {
+        margin-top: 2px !important;
+      }
+      .paper-sheet.print-micro-compact .paper-med-details-wrap {
+        padding-top: 2px !important;
+      }
+      .paper-sheet.print-micro-compact .paper-med-counts-summary {
+        font-size: 8.5px !important;
+        gap: 3px !important;
+      }
+      .paper-sheet.print-micro-compact .paper-med-details-list {
+        font-size: 7.5px !important;
+        line-height: 1.18 !important;
+        gap: 1px 6px !important;
       }
     }
 
@@ -579,8 +725,8 @@
       </button>
     </section>
 
-    <!-- 2. 本月統計摘要卡片（4 欄並排：頭痛天數、頭痛次數、大痛天數、服用急性藥） -->
-    <section class="bg-white rounded-2xl p-3 shadow-sm border border-beigeOdd">
+    <!-- 2. 本月統計摘要卡片（4 欄並排：頭痛天數、頭痛次數、大痛天數、服用急性藥天數＋各藥累計） -->
+    <section class="bg-white rounded-2xl p-3 shadow-sm border border-beigeOdd space-y-2.5">
       <div class="grid grid-cols-4 gap-1.5 text-center">
         <div class="bg-beigeBg rounded-xl py-2.5 px-1 border border-beigeOdd/50">
           <div class="text-[10.5px] text-gray-600 font-bold">頭痛天數</div>
@@ -594,9 +740,17 @@
           <div class="text-[10.5px] text-gray-600 font-bold">大痛天數</div>
           <div id="stat-severe-days" class="text-xl font-black text-red-600 mt-0.5">0</div>
         </div>
-        <div class="bg-beigeBg rounded-xl py-2.5 px-1 border border-beigeOdd/50">
-          <div class="text-[10.5px] text-gray-600 font-bold">服用急性藥</div>
-          <div id="stat-med-days" class="text-xl font-black text-brickRed mt-0.5">0</div>
+        <div class="bg-beigeBg rounded-xl py-2 px-1 border border-beigeOdd/50">
+          <div class="text-[10.5px] text-gray-600 font-bold">急性藥天數</div>
+          <div id="stat-med-days" class="text-xl font-black text-brickRed leading-tight mt-0.5">0</div>
+          <div id="stat-med-total-sub" class="text-[9.5px] font-bold text-gray-500 leading-tight mt-0.5">共 0 顆/次</div>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-beigeOdd/60 flex flex-wrap items-center justify-between gap-1.5">
+        <span class="text-[10.5px] font-black text-violetMain">本月各藥累計</span>
+        <div id="stat-med-breakdown" class="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold">
+          <!-- JS 動態產生各藥總顆數／次數與羅莎疼上限追蹤 -->
         </div>
       </div>
     </section>
@@ -684,18 +838,18 @@
         </div>
       </div>
 
-      <!-- (D) 服用急性藥物（底部彈窗快選 + 動態自動新增欄位） -->
+      <!-- (D) 服用急性藥物（底部彈窗快選 + 4 時段獨立顆數紀錄） -->
       <div class="space-y-2.5 pt-2 border-t border-beigeCard">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="w-1.5 h-5 rounded-full bg-violetMain"></span>
             <h2 class="text-sm font-bold text-violetMain">服用急性藥物</h2>
           </div>
-          <span class="text-[10.5px] text-gray-500">點擊欄位快選，選完自動新增下一欄</span>
+          <span class="text-[10.5px] text-gray-500">選藥後可點時段或 +/− 記顆數</span>
         </div>
 
-        <div id="acute-meds-list" class="space-y-2">
-          <!-- JS 動態產生已選藥物標籤與底部空白「急性藥物」按鈕 -->
+        <div id="acute-meds-list" class="space-y-2.5">
+          <!-- JS 動態產生已選藥物卡片（含上午／下午／晚上／睡前顆數）與底部空白「急性藥物」按鈕 -->
         </div>
       </div>
 
@@ -800,7 +954,7 @@
               <span>頭痛天數：<b id="p-head-days" class="p-head-days text-violetMain text-sm">0</b> 天</span>
               <span>頭痛次數：<b id="p-head-count" class="p-head-count text-violetDark text-sm">0</b> 次</span>
               <span>大痛天數：<b id="p-severe-days" class="p-severe-days text-red-600 text-sm">0</b> 天</span>
-              <span>服用急性藥：<b id="p-med-days" class="p-med-days text-brickRed text-sm">0</b> 天</span>
+              <span>服用急性藥：<b id="p-med-days" class="p-med-days text-brickRed text-sm">0</b> 天（<b id="p-med-total" class="p-med-total text-brickRed text-sm">0</b> <span id="p-med-total-unit" class="p-med-total-unit">顆/次</span>）</span>
             </div>
           </div>
         </div>
@@ -808,18 +962,19 @@
         <!-- 紙本 1~31 日完整表格（由 Flex 容器自動撐滿 A4 高度） -->
         <div class="paper-table-wrap">
           <table class="diary-table">
+            <colgroup class="paper-table-colgroup"></colgroup>
             <tbody id="paper-table-body" class="paper-table-body">
               <!-- JS 動態渲染完整 1~31 日列 -->
             </tbody>
           </table>
         </div>
 
-        <!-- 回診明細區：本月各藥品使用次數統計 + 當月服用急性藥物明細表 -->
+        <!-- 回診明細區：本月各藥品累計統計 + 當月服用急性藥物明細表 -->
         <div class="paper-med-summary mt-3 bg-beigeBg border border-violetSoft rounded-lg px-4 py-2.5 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-black text-violetMain">【本月各藥品使用次數統計】</div>
+            <div class="paper-med-summary-title text-xs font-black text-violetMain">【本月各藥品累計（總顆數／次數）】</div>
             <div id="paper-med-counts-summary" class="paper-med-counts-summary flex flex-wrap items-center gap-2 text-xs font-bold">
-              <!-- JS 動態產生（含羅莎疼 X / 8 次） -->
+              <!-- JS 動態產生（含羅莎疼 X / 8 顆） -->
             </div>
           </div>
           <div class="paper-med-details-wrap pt-1.5 border-t border-beigeOdd">
@@ -1146,6 +1301,36 @@
       { key: 'sleep', label: '睡眠' },
     ];
 
+    const MED_SLOTS = [
+      { key: 'morning', label: '上午', short: '早' },
+      { key: 'afternoon', label: '下午', short: '午' },
+      { key: 'evening', label: '晚上', short: '晚' },
+      { key: 'sleep', label: '睡前', short: '睡' },
+    ];
+
+    const MED_SLOT_ALIASES = {
+      morning: 'morning',
+      am: 'morning',
+      '上午': 'morning',
+      '早': 'morning',
+      '早上': 'morning',
+      afternoon: 'afternoon',
+      pm: 'afternoon',
+      '下午': 'afternoon',
+      '午': 'afternoon',
+      '中午': 'afternoon',
+      evening: 'evening',
+      night: 'evening',
+      '晚上': 'evening',
+      '晚': 'evening',
+      '傍晚': 'evening',
+      sleep: 'sleep',
+      bedtime: 'sleep',
+      '睡前': 'sleep',
+      '睡眠': 'sleep',
+      '睡': 'sleep',
+    };
+
     const SYMPTOMS = [
       { key: 'nausea', label: '噁心或嘔吐' },
       { key: 'photo_phono', label: '怕光/怕吵' },
@@ -1166,7 +1351,7 @@
       name: '',
       chart: '',
       doctor: '',
-      startDate: formatDateKey(today.getFullYear(), today.getMonth() + 1, today.getDate()),
+      startDate: '',
       otherMedName: ''
     };
 
@@ -1177,7 +1362,7 @@
     let activeMedSlotIndex = null;
 
     // =========================================================
-    // 2. 工具函式與資料正規化（相容舊版 v1 / v2 格式）
+    // 2. 工具函式與資料正規化（相容舊版 v1 / v2 / v3 與 4 時段藥物格式）
     // =========================================================
     function pad2(n) {
       return String(n).padStart(2, '0');
@@ -1189,6 +1374,167 @@
 
     function getDaysInMonth(y, m) {
       return new Date(y, m, 0).getDate();
+    }
+
+    function createEmptyMedDoses() {
+      return {
+        morning: 0,
+        afternoon: 0,
+        evening: 0,
+        sleep: 0
+      };
+    }
+
+    function sanitizeMedDose(val) {
+      if (val === true) return 1;
+      const num = Number(val);
+      if (!Number.isFinite(num) || num <= 0) return 0;
+      return Math.min(99, Math.round(num * 10) / 10);
+    }
+
+    /**
+     * 將任意舊版或新版急性藥物項目正規化為 { name, doses: { morning, afternoon, evening, sleep } }
+     */
+    function normalizeAcuteMedEntry(entry) {
+      if (entry === null || entry === undefined) return null;
+
+      // 舊版純藥名字串（如 "伊普芬" 或 "伊普芬*2普拿疼*2"）
+      if (typeof entry === 'string') {
+        const name = entry.trim();
+        if (!name) return null;
+        return { name, doses: createEmptyMedDoses() };
+      }
+
+      if (typeof entry === 'object' && !Array.isArray(entry)) {
+        const rawName = entry.name ?? entry.med ?? entry.medName ?? entry.label ?? '';
+        const name = String(rawName).trim();
+        if (!name) return null;
+
+        const doses = createEmptyMedDoses();
+        let hasStructuredDose = false;
+
+        if (entry.doses && typeof entry.doses === 'object' && !Array.isArray(entry.doses)) {
+          MED_SLOTS.forEach(s => {
+            const v = sanitizeMedDose(entry.doses[s.key]);
+            if (v > 0) {
+              doses[s.key] = v;
+              hasStructuredDose = true;
+            }
+          });
+        }
+
+        if (!hasStructuredDose) {
+          MED_SLOTS.forEach(s => {
+            if (entry[s.key] !== undefined) {
+              const v = sanitizeMedDose(entry[s.key]);
+              if (v > 0) {
+                doses[s.key] = v;
+                hasStructuredDose = true;
+              }
+            }
+          });
+        }
+
+        // 相容舊版時段陣列格式（times / periods / slots）
+        if (!hasStructuredDose) {
+          const legacySlots = Array.isArray(entry.times)
+            ? entry.times
+            : Array.isArray(entry.periods)
+              ? entry.periods
+              : Array.isArray(entry.slots)
+                ? entry.slots
+                : null;
+          if (legacySlots && legacySlots.length > 0) {
+            let unmappedCount = 0;
+            legacySlots.forEach(rawSlot => {
+              const cleanedSlot = String(rawSlot || '').trim();
+              if (!cleanedSlot) return;
+              const slotKey = MED_SLOT_ALIASES[cleanedSlot.toLowerCase()] || MED_SLOT_ALIASES[cleanedSlot];
+              if (slotKey) {
+                doses[slotKey] = sanitizeMedDose(doses[slotKey] + 1);
+              } else {
+                unmappedCount++;
+              }
+            });
+            if (unmappedCount > 0 && MED_SLOTS.every(s => doses[s.key] === 0)) {
+              return { name, doses, legacySlotCount: unmappedCount };
+            }
+          }
+        }
+
+        const result = { name, doses };
+        if (entry.legacySlotCount && MED_SLOTS.every(s => doses[s.key] === 0)) {
+          const legacyCnt = sanitizeMedDose(entry.legacySlotCount);
+          if (legacyCnt > 0) result.legacySlotCount = legacyCnt;
+        }
+        return result;
+      }
+
+      return null;
+    }
+
+    function getMedEntryDoseTotal(entry) {
+      const norm = normalizeAcuteMedEntry(entry);
+      if (!norm) return 0;
+      const sum = MED_SLOTS.reduce((acc, s) => acc + (norm.doses[s.key] || 0), 0);
+      return Math.round(sum * 10) / 10;
+    }
+
+    function getMedEntryCount(entry) {
+      const norm = normalizeAcuteMedEntry(entry);
+      if (!norm) return 0;
+      const doseSum = getMedEntryDoseTotal(norm);
+      if (doseSum > 0) return doseSum;
+      return norm.legacySlotCount ? norm.legacySlotCount : 1;
+    }
+
+    function formatAcuteMedDisplay(entry) {
+      const norm = normalizeAcuteMedEntry(entry);
+      if (!norm) return '';
+      const parts = [];
+      MED_SLOTS.forEach(s => {
+        const qty = norm.doses[s.key] || 0;
+        if (qty > 0) {
+          parts.push(`${s.short}${qty}`);
+        }
+      });
+      if (parts.length === 0) return norm.name;
+      return `${norm.name}(${parts.join('/')})`;
+    }
+
+    function formatMedCountUnit(statObj) {
+      if (!statObj || statObj.count === 0) return '顆';
+      if (statObj.doseCount > 0 && statObj.legacyCount > 0) return '顆/次';
+      if (statObj.doseCount > 0) return '顆';
+      return '次';
+    }
+
+    function formatTotalMedUnit(st) {
+      if (!st || st.medTotalCount === 0) return '顆/次';
+      if (st.medHasDoseAny && st.medHasLegacyAny) return '顆/次';
+      if (st.medHasDoseAny) return '顆';
+      return '次';
+    }
+
+    function buildMedSummaryChipsHtml(medMap, compact = false) {
+      const rizatanStat = medMap['羅莎疼'] || { count: 0, doseCount: 0, legacyCount: 0 };
+      const rizatanCount = rizatanStat.count;
+      const rizatanUnit = formatMedCountUnit(rizatanStat);
+      const rizatanCls = rizatanCount >= 8
+        ? 'bg-red-100 text-red-700 border-red-300'
+        : rizatanCount >= 6
+          ? 'bg-orange-100 text-orange-700 border-orange-300'
+          : 'bg-violetLight text-violetDark border-violetSoft';
+
+      const padCls = compact ? 'px-2 py-0.5' : 'px-2.5 py-0.5';
+      let chips = `<span class="${padCls} rounded-md border ${rizatanCls}">羅莎疼：${rizatanCount} / 8 ${rizatanUnit}</span>`;
+      Object.keys(medMap).forEach(name => {
+        if (name === '羅莎疼') return;
+        const mStat = medMap[name];
+        const mUnit = formatMedCountUnit(mStat);
+        chips += `<span class="${padCls} rounded-md border bg-white text-gray-800 border-beigeOdd">${escapeHtml(name)}：${mStat.count} ${mUnit}</span>`;
+      });
+      return chips;
     }
 
     function getEmptyRecord() {
@@ -1233,7 +1579,7 @@
         symptoms: rawSymptoms.filter(k => fixedSymptomKeys.has(k)),
         otherSymptoms,
         acuteMeds: Array.isArray(raw.acuteMeds)
-          ? raw.acuteMeds.map(m => String(m || '').trim()).filter(Boolean)
+          ? raw.acuteMeds.map(normalizeAcuteMedEntry).filter(Boolean)
           : []
       };
 
@@ -1269,7 +1615,7 @@
           if (raw.meds.painkiller) migrated.push('止痛藥');
           if (raw.meds.other || raw.meds.other_med) migrated.push(profile.otherMedName || '其他藥物');
         }
-        rec.acuteMeds = migrated;
+        rec.acuteMeds = migrated.map(normalizeAcuteMedEntry).filter(Boolean);
       }
 
       return rec;
@@ -1285,8 +1631,8 @@
     }
 
     function hasAnyMed(rec) {
-      if (!rec) return false;
-      return Array.isArray(rec.acuteMeds) && rec.acuteMeds.some(m => (m || '').trim().length > 0);
+      if (!rec || !Array.isArray(rec.acuteMeds)) return false;
+      return rec.acuteMeds.some(m => Boolean(normalizeAcuteMedEntry(m)));
     }
 
     function isRecordEmpty(rec) {
@@ -1399,7 +1745,7 @@
     }
 
     // =========================================================
-    // 4. 統計計算（含頭痛次數 = 上午+下午+晚上+睡眠 總次數）
+    // 4. 統計計算（含頭痛次數與各藥每月累計總顆數／次數）
     // =========================================================
     function calculateMonthStats(y, m) {
       const days = getDaysInMonth(y, m);
@@ -1407,6 +1753,10 @@
       let headacheCount = 0;
       let severeDays = 0;
       let medDays = 0;
+      let medTotalCount = 0;
+      let medHasDoseAny = false;
+      let medHasLegacyAny = false;
+      const medMap = {};
 
       for (let d = 1; d <= days; d++) {
         const raw = records[formatDateKey(y, m, d)];
@@ -1420,8 +1770,36 @@
         PERIODS.forEach(p => {
           if ((rec[p.key] || 0) > 0) headacheCount++;
         });
+
+        (rec.acuteMeds || []).forEach(entry => {
+          const norm = normalizeAcuteMedEntry(entry);
+          if (!norm) return;
+          const doseSum = getMedEntryDoseTotal(norm);
+          const cnt = getMedEntryCount(norm);
+          if (!medMap[norm.name]) {
+            medMap[norm.name] = { count: 0, doseCount: 0, legacyCount: 0 };
+          }
+          medMap[norm.name].count = Math.round((medMap[norm.name].count + cnt) * 10) / 10;
+          if (doseSum > 0) {
+            medMap[norm.name].doseCount = Math.round((medMap[norm.name].doseCount + doseSum) * 10) / 10;
+            medHasDoseAny = true;
+          } else {
+            medMap[norm.name].legacyCount = Math.round((medMap[norm.name].legacyCount + cnt) * 10) / 10;
+            medHasLegacyAny = true;
+          }
+          medTotalCount = Math.round((medTotalCount + cnt) * 10) / 10;
+        });
       }
-      return { headacheDays, headacheCount, severeDays, medDays };
+      return {
+        headacheDays,
+        headacheCount,
+        severeDays,
+        medDays,
+        medTotalCount,
+        medHasDoseAny,
+        medHasLegacyAny,
+        medMap
+      };
     }
 
     // =========================================================
@@ -1439,6 +1817,17 @@
       document.getElementById('stat-headache-count').textContent = st.headacheCount;
       document.getElementById('stat-severe-days').textContent = st.severeDays;
       document.getElementById('stat-med-days').textContent = st.medDays;
+
+      const totalUnit = formatTotalMedUnit(st);
+      const subEl = document.getElementById('stat-med-total-sub');
+      if (subEl) {
+        subEl.textContent = `共 ${st.medTotalCount} ${totalUnit}`;
+      }
+
+      const breakdownEl = document.getElementById('stat-med-breakdown');
+      if (breakdownEl) {
+        breakdownEl.innerHTML = buildMedSummaryChipsHtml(st.medMap, true);
+      }
     }
 
     /**
@@ -1778,28 +2167,80 @@
     }
 
     /**
-     * 渲染「服用急性藥物」動態欄位列表
+     * 渲染「服用急性藥物」動態欄位列表（含每筆藥物之 上午／下午／晚上／睡前 4 時段獨立顆數）
      */
     function renderAcuteMedsList(acuteMeds) {
       const container = document.getElementById('acute-meds-list');
-      const list = Array.isArray(acuteMeds) ? acuteMeds.filter(m => (m || '').trim()) : [];
+      const list = Array.isArray(acuteMeds)
+        ? acuteMeds.map(normalizeAcuteMedEntry).filter(Boolean)
+        : [];
       let html = '';
 
-      list.forEach((medName, idx) => {
-        html += `
-          <div class="flex items-center gap-2">
-            <button type="button" data-slot-index="${idx}"
-              class="acute-med-slot flex-1 flex items-center justify-between px-4 py-3 rounded-xl bg-violetMain text-white border-2 border-violetMain shadow-sm active:scale-[0.99] transition text-left">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-sm">💊</span>
-                <span class="text-sm font-bold truncate">${escapeHtml(medName)}</span>
+      list.forEach((med, idx) => {
+        const doseSum = getMedEntryDoseTotal(med);
+        const slotSummaryParts = [];
+        MED_SLOTS.forEach(s => {
+          const qty = med.doses[s.key] || 0;
+          if (qty > 0) slotSummaryParts.push(`${s.short}${qty}`);
+        });
+        const badgeText = doseSum > 0
+          ? `${slotSummaryParts.join('/')}・共${doseSum}顆`
+          : (med.legacySlotCount ? `舊紀錄(${med.legacySlotCount}次)` : '未填時段(計1次)');
+
+        const slotGridHtml = MED_SLOTS.map(s => {
+          const qty = med.doses[s.key] || 0;
+          const isActive = qty > 0;
+          const boxCls = isActive
+            ? 'bg-white border-violetMain ring-1 ring-violetSoft'
+            : 'bg-white/80 border-beigeOdd/80';
+          const labelCls = isActive ? 'text-violetMain font-black' : 'text-gray-600 font-bold';
+          const qtyCls = isActive ? 'text-brickRed font-black' : 'text-gray-400 font-bold';
+          const minusCls = isActive
+            ? 'bg-beigeCard hover:bg-beigeOdd text-violetMain'
+            : 'bg-gray-100 text-gray-300';
+
+          return `
+            <div class="flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg border transition ${boxCls}">
+              <button type="button" data-slot-index="${idx}" data-med-period="${s.key}"
+                class="med-dose-quick-add text-xs leading-none py-1 pr-1 active:scale-95 transition ${labelCls}"
+                title="點擊快速 +1 顆">${s.label}</button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-slot-index="${idx}" data-med-period="${s.key}" data-delta="-1"
+                  aria-label="${escapeHtml(med.name)} ${s.label} 減少 1 顆"
+                  class="med-dose-step w-7 h-7 rounded-md font-black text-base flex items-center justify-center active:scale-95 transition ${minusCls}">−</button>
+                <button type="button" data-slot-index="${idx}" data-med-period="${s.key}"
+                  aria-label="${escapeHtml(med.name)} ${s.label} 目前 ${qty} 顆，點擊增加 1 顆"
+                  class="med-dose-quick-add min-w-[20px] h-7 px-0.5 text-center text-xs active:scale-95 transition ${qtyCls}">${qty}</button>
+                <button type="button" data-slot-index="${idx}" data-med-period="${s.key}" data-delta="1"
+                  aria-label="${escapeHtml(med.name)} ${s.label} 增加 1 顆"
+                  class="med-dose-step w-7 h-7 rounded-md bg-violetLight hover:bg-violetSoft/70 text-violetMain font-black text-base flex items-center justify-center active:scale-95 transition">+</button>
               </div>
-              <span class="text-[11px] text-violetLight shrink-0 ml-2">更換 ▾</span>
-            </button>
-            <button type="button" data-delete-index="${idx}" aria-label="刪除此藥物"
-              class="acute-med-quick-del w-11 h-11 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-black text-base flex items-center justify-center active:scale-95 transition shrink-0">
-              ✕
-            </button>
+            </div>
+          `;
+        }).join('');
+
+        html += `
+          <div class="rounded-xl border border-violetSoft bg-violetLight/35 p-2 space-y-2">
+            <div class="flex items-center gap-2">
+              <button type="button" data-slot-index="${idx}"
+                class="acute-med-slot flex-1 min-w-0 flex items-center justify-between px-3 py-2.5 rounded-xl bg-violetMain text-white border-2 border-violetMain shadow-sm active:scale-[0.99] transition text-left">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-sm shrink-0">💊</span>
+                  <span class="text-sm font-bold truncate">${escapeHtml(med.name)}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 ml-2">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-white/15 text-violetLight max-w-[125px] truncate">${escapeHtml(badgeText)}</span>
+                  <span class="text-[11px] text-violetLight">更換 ▾</span>
+                </div>
+              </button>
+              <button type="button" data-delete-index="${idx}" aria-label="刪除此藥物"
+                class="acute-med-quick-del w-10 h-10 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-black text-base flex items-center justify-center active:scale-95 transition shrink-0">
+                ✕
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${slotGridHtml}
+            </div>
           </div>
         `;
       });
@@ -1827,6 +2268,50 @@
           e.stopPropagation();
           deleteMedAtSlot(Number(btn.dataset.deleteIndex));
         });
+      });
+
+      container.querySelectorAll('.med-dose-step').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          adjustMedDose(
+            Number(btn.dataset.slotIndex),
+            btn.dataset.medPeriod,
+            Number(btn.dataset.delta)
+          );
+        });
+      });
+
+      container.querySelectorAll('.med-dose-quick-add').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          adjustMedDose(
+            Number(btn.dataset.slotIndex),
+            btn.dataset.medPeriod,
+            1
+          );
+        });
+      });
+    }
+
+    function adjustMedDose(slotIndex, periodKey, delta) {
+      const key = formatDateKey(currentYear, currentMonth, selectedDay);
+      const existing = getRecord(key);
+      if (!Array.isArray(existing.acuteMeds) || slotIndex < 0 || slotIndex >= existing.acuteMeds.length) {
+        return;
+      }
+      const curEntry = normalizeAcuteMedEntry(existing.acuteMeds[slotIndex]);
+      if (!curEntry) return;
+      const curVal = curEntry.doses[periodKey] || 0;
+      if (delta < 0 && curVal <= 0) return;
+
+      updateCurrentDay(r => {
+        if (!Array.isArray(r.acuteMeds) || slotIndex < 0 || slotIndex >= r.acuteMeds.length) return;
+        const entry = normalizeAcuteMedEntry(r.acuteMeds[slotIndex]);
+        if (!entry) return;
+        const next = Math.max(0, Math.min(99, Math.round(((entry.doses[periodKey] || 0) + delta) * 10) / 10));
+        entry.doses[periodKey] = next;
+        delete entry.legacySlotCount;
+        r.acuteMeds[slotIndex] = entry;
       });
     }
 
@@ -1866,9 +2351,16 @@
       updateCurrentDay(r => {
         if (!Array.isArray(r.acuteMeds)) r.acuteMeds = [];
         if (targetIdx !== null && targetIdx < r.acuteMeds.length) {
-          r.acuteMeds[targetIdx] = cleaned;
+          const prev = normalizeAcuteMedEntry(r.acuteMeds[targetIdx]);
+          r.acuteMeds[targetIdx] = {
+            name: cleaned,
+            doses: prev ? prev.doses : createEmptyMedDoses()
+          };
         } else {
-          r.acuteMeds.push(cleaned);
+          r.acuteMeds.push({
+            name: cleaned,
+            doses: createEmptyMedDoses()
+          });
         }
       }, { toastMsg: `已載入「${cleaned}」` });
     }
@@ -1899,6 +2391,14 @@
     // =========================================================
     // 6. 渲染紙本預覽與多月列印共用邏輯（1～31 日完整還原）
     // =========================================================
+    function buildDiaryColgroupHtml() {
+      let cols = '<col class="col-label-col">';
+      for (let d = 1; d <= 31; d++) {
+        cols += '<col class="col-day-col">';
+      }
+      return cols;
+    }
+
     function buildPaperSheetInnerHtml() {
       return `
         <!-- 紙本表頭：標題方塊 + 基本資料 + 年月與統計 -->
@@ -1925,7 +2425,7 @@
               <span>頭痛天數：<b class="p-head-days text-violetMain text-sm">0</b> 天</span>
               <span>頭痛次數：<b class="p-head-count text-violetDark text-sm">0</b> 次</span>
               <span>大痛天數：<b class="p-severe-days text-red-600 text-sm">0</b> 天</span>
-              <span>服用急性藥：<b class="p-med-days text-brickRed text-sm">0</b> 天</span>
+              <span>服用急性藥：<b class="p-med-days text-brickRed text-sm">0</b> 天（<b class="p-med-total text-brickRed text-sm">0</b> <span class="p-med-total-unit">顆/次</span>）</span>
             </div>
           </div>
         </div>
@@ -1933,14 +2433,15 @@
         <!-- 紙本 1~31 日完整表格（由 Flex 容器自動撐滿 A4 高度） -->
         <div class="paper-table-wrap">
           <table class="diary-table">
+            <colgroup class="paper-table-colgroup"></colgroup>
             <tbody class="paper-table-body"></tbody>
           </table>
         </div>
 
-        <!-- 回診明細區：本月各藥品使用次數統計 + 當月服用急性藥物明細表 -->
+        <!-- 回診明細區：本月各藥品累計統計 + 當月服用急性藥物明細表 -->
         <div class="paper-med-summary mt-3 bg-beigeBg border border-violetSoft rounded-lg px-4 py-2.5 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-black text-violetMain">【本月各藥品使用次數統計】</div>
+            <div class="paper-med-summary-title text-xs font-black text-violetMain">【本月各藥品累計（總顆數／次數）】</div>
             <div class="paper-med-counts-summary flex flex-wrap items-center gap-2 text-xs font-bold"></div>
           </div>
           <div class="paper-med-details-wrap pt-1.5 border-t border-beigeOdd">
@@ -1961,19 +2462,30 @@
       sheetEl.querySelector('.p-year-month').textContent = `${year} 年 ${pad2(month)} 月`;
 
       const st = calculateMonthStats(year, month);
+      const totalUnit = formatTotalMedUnit(st);
       sheetEl.querySelector('.p-head-days').textContent = st.headacheDays;
       sheetEl.querySelector('.p-head-count').textContent = st.headacheCount;
       sheetEl.querySelector('.p-severe-days').textContent = st.severeDays;
       sheetEl.querySelector('.p-med-days').textContent = st.medDays;
+      const medTotalEl = sheetEl.querySelector('.p-med-total');
+      if (medTotalEl) medTotalEl.textContent = st.medTotalCount;
+      const medTotalUnitEl = sheetEl.querySelector('.p-med-total-unit');
+      if (medTotalUnitEl) medTotalUnitEl.textContent = totalUnit;
+
+      const colgroupEl = sheetEl.querySelector('.paper-table-colgroup');
+      if (colgroupEl && colgroupEl.children.length !== 32) {
+        colgroupEl.innerHTML = buildDiaryColgroupHtml();
+      }
 
       const daysInMonth = getDaysInMonth(year, month);
       const tbody = sheetEl.querySelector('.paper-table-body');
 
-      function buildDayCells(renderFn) {
+      function buildDayCells(renderFn, extraCls = '') {
         let cells = '';
         for (let d = 1; d <= 31; d++) {
           const isValid = d <= daysInMonth;
-          const cls = !isValid ? 'day-invalid' : (d % 2 === 1 ? 'day-odd' : 'day-even');
+          const baseCls = !isValid ? 'day-invalid' : (d % 2 === 1 ? 'day-odd' : 'day-even');
+          const cls = extraCls ? `${baseCls} ${extraCls}` : baseCls;
           const raw = isValid ? records[formatDateKey(year, month, d)] : null;
           const rec = raw ? normalizeRecord(raw) : null;
           cells += `<td class="${cls}">${isValid ? renderFn(rec, d) : ''}</td>`;
@@ -2071,9 +2583,18 @@
         html += `</tr>`;
       });
 
-      // 7. 服用急性藥物（當日有用藥打勾 ✓，詳細藥名列於下方明細表）
+      // 7. 服用急性藥物（當日有用藥打勾 ✓，若有填顆數則顯示總顆數；詳細藥名與時段列於下方明細表）
       html += `<tr><th class="col-label section-head">服用急性藥物<span class="font-normal text-[10px] block">（詳見下方明細表）</span></th>`;
-      html += buildDayCells(rec => hasAnyMed(rec) ? '<span class="check-med">✓</span>' : '');
+      html += buildDayCells(rec => {
+        if (!hasAnyMed(rec)) return '';
+        const dayDoseSum = Math.round(
+          (rec.acuteMeds || []).reduce((sum, entry) => sum + getMedEntryDoseTotal(entry), 0) * 10
+        ) / 10;
+        if (dayDoseSum > 0) {
+          return `<div class="med-cell-inner"><span class="check-med">✓</span><span class="med-cell-qty">${dayDoseSum}顆</span></div>`;
+        }
+        return '<span class="check-med">✓</span>';
+      }, 'med-day-cell');
       html += `</tr>`;
 
       // 8. 急性藥物效果
@@ -2093,50 +2614,54 @@
 
       tbody.innerHTML = html;
 
-      // 當月各藥品使用次數統計與明細表
+      // 當月各藥品累計統計與極簡時段明細表
+      const summaryTitleEl = sheetEl.querySelector('.paper-med-summary-title');
+      if (summaryTitleEl) {
+        summaryTitleEl.textContent = `【本月各藥品累計（用藥 ${st.medDays} 天・總計 ${st.medTotalCount} ${totalUnit}）】`;
+      }
+
       const countsSummary = sheetEl.querySelector('.paper-med-counts-summary');
       const detailsList = sheetEl.querySelector('.paper-med-details-list');
       const medEntries = [];
-      const medCountMap = {};
+      let totalMedChars = 0;
 
       for (let d = 1; d <= daysInMonth; d++) {
         const raw = records[formatDateKey(year, month, d)];
         if (!raw) continue;
         const rec = normalizeRecord(raw);
-        const list = (rec.acuteMeds || []).map(m => m.trim()).filter(Boolean);
-        if (list.length > 0) {
-          list.forEach(name => {
-            medCountMap[name] = (medCountMap[name] || 0) + 1;
-          });
-          medEntries.push(`<span><b class="text-violetMain">${month}/${d}</b>（${escapeHtml(list.join('、'))}）</span>`);
+        const formattedList = (rec.acuteMeds || [])
+          .map(formatAcuteMedDisplay)
+          .filter(Boolean);
+        if (formattedList.length > 0) {
+          const medText = formattedList.join('、');
+          const sizeCls = (medText.length > 24 || formattedList.length >= 3)
+            ? 'med-entry-xs'
+            : (medText.length > 14 || formattedList.length >= 2)
+              ? 'med-entry-sm'
+              : '';
+          medEntries.push(
+            `<span class="paper-med-entry ${sizeCls}"><b class="text-violetMain">${month}/${d}</b>（${escapeHtml(medText)}）</span>`
+          );
+          totalMedChars += (`${month}/${d}（${medText}）`.length + 3);
         }
       }
 
-      // 特別標註「羅莎疼：X / 8 次」，達 6 次轉橘色提醒、達 8 次以上轉紅色警戒
-      const rizatanCount = medCountMap['羅莎疼'] || 0;
-      const rizatanCls = rizatanCount >= 8
-        ? 'bg-red-100 text-red-700 border-red-300'
-        : rizatanCount >= 6
-          ? 'bg-orange-100 text-orange-700 border-orange-300'
-          : 'bg-violetLight text-violetDark border-violetSoft';
-
-      let summaryChips = `<span class="px-2.5 py-0.5 rounded-md border ${rizatanCls}">羅莎疼：${rizatanCount} / 8 次</span>`;
-      Object.keys(medCountMap).forEach(name => {
-        if (name === '羅莎疼') return;
-        summaryChips += `<span class="px-2.5 py-0.5 rounded-md border bg-white text-gray-800 border-beigeOdd">${escapeHtml(name)}：${medCountMap[name]} 次</span>`;
-      });
-      countsSummary.innerHTML = summaryChips;
+      countsSummary.innerHTML = buildMedSummaryChipsHtml(st.medMap, false);
 
       detailsList.innerHTML = medEntries.length > 0
         ? medEntries.join('')
         : '<span class="text-gray-400">本月尚無服用急性藥物紀錄</span>';
 
-      // 依當月自訂症狀列數與用藥明細筆數自動微調列印字級密度，維持單頁滿版不截斷
+      // 依當月自訂症狀列數、藥品統計標籤數與用藥明細總字數自動微調列印字級密度，嚴格鎖定單頁 A4 不溢出
       const extraSymRows = Math.max(0, monthOtherSymptoms.length - 1);
-      const medLinesEstimate = Math.ceil(medEntries.length / 6);
-      const densityScore = extraSymRows + Math.max(0, medLinesEstimate - 2);
+      const medLinesEstimate = totalMedChars > 0 ? Math.ceil(totalMedChars / 75) : 0;
+      const chipCount = Object.keys(st.medMap).filter(name => name !== '羅莎疼').length + 1;
+      const extraChipLines = Math.max(0, Math.ceil(chipCount / 6) - 1);
+      const densityScore = extraSymRows + Math.max(0, medLinesEstimate - 2) + extraChipLines;
+
       sheetEl.classList.toggle('print-compact', densityScore >= 2 && densityScore <= 3);
-      sheetEl.classList.toggle('print-ultra-compact', densityScore >= 4);
+      sheetEl.classList.toggle('print-ultra-compact', densityScore >= 4 && densityScore <= 6);
+      sheetEl.classList.toggle('print-micro-compact', densityScore >= 7);
     }
 
     function renderPaperPreview() {
