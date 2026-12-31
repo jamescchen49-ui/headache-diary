@@ -1051,7 +1051,7 @@
       <div class="pt-4 border-t border-beigeOdd space-y-3">
         <div class="text-xs font-black text-brickRed">💾 資料備份與還原</div>
         <p class="text-[11px] text-gray-500 leading-relaxed">
-          免裝其他 App！建議直接「一鍵複製備份文字」貼到三星筆記或 LINE Keep 筆記保存，也可分享或下載 .txt 純文字檔；還原時支援 .txt、舊版 .json 檔或貼上備份文字。
+          可使用「一鍵複製備份文字」貼到三星筆記或 LINE Keep 筆記保存，或「匯出 / 下載 .json 備份檔」留存檔案；還原時同時支援 .json、舊版 .txt 檔與貼上備份文字。
         </p>
 
         <!-- 匯出備份 -->
@@ -1065,13 +1065,13 @@
           <button id="btn-share-backup" type="button"
             class="w-full py-2.5 px-3 rounded-xl bg-violetLight hover:bg-violetSoft/60 text-violetMain border border-violetSoft font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
             <span>📤</span>
-            <span>分享 / 另存 .txt 備份</span>
+            <span>匯出 / 另存 .json 檔案</span>
           </button>
 
           <button id="btn-export-json" type="button"
             class="w-full py-2.5 px-3 rounded-xl bg-beigeBg hover:bg-beigeCard text-violetMain border border-beigeOdd font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
             <span>📄</span>
-            <span>下載 .txt 備份檔</span>
+            <span>下載 .json 備份檔</span>
           </button>
 
           <details id="backup-text-details" class="rounded-xl bg-beigeBg border border-beigeOdd p-2.5">
@@ -1099,8 +1099,8 @@
           <label for="input-import-json"
             class="w-full py-2.5 px-3 rounded-xl bg-brickRed hover:opacity-90 text-white font-bold text-xs shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer">
             <span>📂</span>
-            <span>匯入備份檔案還原（.txt / .json）</span>
-            <input id="input-import-json" type="file" accept=".txt,.json,text/plain,application/json" class="hidden" />
+            <span>匯入備份檔案還原 (.json / .txt)</span>
+            <input id="input-import-json" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" />
           </label>
 
           <div class="space-y-1.5">
@@ -2383,7 +2383,7 @@
     }
 
     // =========================================================
-    // 8. 備份檔案匯出與匯入（相容 .txt/.json 純文字 JSON 與舊版 Base64 備份內容）
+    // 8. 備份檔案匯出與匯入（.json 匯出，相容 .json / 舊版 .txt 純文字與 Base64 還原）
     // =========================================================
     function buildBackupData() {
       return JSON.stringify({
@@ -2396,7 +2396,7 @@
 
     function getBackupFilename() {
       const now = new Date();
-      return `頭痛日記備份_${formatDateKey(now.getFullYear(), now.getMonth() + 1, now.getDate())}.txt`;
+      return `headache_diary_${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}.json`;
     }
 
     function stripBomAndTrim(raw) {
@@ -2514,44 +2514,38 @@
       }
     }
 
-    async function shareBackupTextOrFile() {
+    async function exportOrShareJsonBackup() {
       const backupText = buildBackupData();
       const filename = getBackupFilename();
-      const title = filename.replace(/\.txt$/, '');
 
-      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-        if (typeof File === 'function' && typeof navigator.canShare === 'function') {
-          try {
-            const file = new File([backupText], filename, { type: 'text/plain' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({ title, files: [file] });
-              showToast('✅ 已開啟系統分享 / 另存 .txt 備份');
-              return;
-            }
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
-          }
-        }
-
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function' &&
+        typeof File === 'function'
+      ) {
         try {
-          await navigator.share({ title, text: backupText });
-          showToast('✅ 已開啟系統分享備份文字');
-          return;
+          const file = new File([backupText], filename, { type: 'application/json' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: filename });
+            showToast('✅ 已開啟系統分享 / 另存 .json 檔案');
+            return;
+          }
         } catch (err) {
           if (err && err.name === 'AbortError') return;
-          exportBackupFile('系統分享未成功，已改下載 .txt 備份檔；建議改用「一鍵複製備份文字」');
-          return;
         }
       }
 
-      exportBackupFile('此環境不支援系統分享，已下載 .txt 備份檔；建議改用「一鍵複製備份文字」');
+      const blob = new Blob([backupText], { type: 'application/json' });
+      triggerBlobDownload(blob, filename);
+      showToast('✅ 已匯出 .json 備份檔（可由 Acode 或檔案管理開啟另存）');
     }
 
-    function exportBackupFile(customToastMsg) {
+    function downloadJsonBackupFile() {
       const filename = getBackupFilename();
-      const blob = new Blob([buildBackupData()], { type: 'text/plain;charset=utf-8' });
+      const blob = new Blob([buildBackupData()], { type: 'application/octet-stream' });
       triggerBlobDownload(blob, filename);
-      showToast(typeof customToastMsg === 'string' && customToastMsg ? customToastMsg : '✅ 已下載 .txt 備份檔（預設於 Download 資料夾）');
+      showToast('✅ 已下載 .json 備份檔（預設於 Download 資料夾）');
     }
 
     function requestBackupRestore(raw, sourceLabel, onRestored) {
@@ -2854,10 +2848,10 @@
         });
       });
 
-      // 備份匯出、複製、分享與匯入還原
+      // 備份匯出、複製、另存與匯入還原
       document.getElementById('btn-copy-backup').addEventListener('click', copyBackupText);
-      document.getElementById('btn-share-backup').addEventListener('click', shareBackupTextOrFile);
-      document.getElementById('btn-export-json').addEventListener('click', () => exportBackupFile());
+      document.getElementById('btn-share-backup').addEventListener('click', exportOrShareJsonBackup);
+      document.getElementById('btn-export-json').addEventListener('click', downloadJsonBackupFile);
       document.getElementById('backup-text-details').addEventListener('toggle', (e) => {
         if (e.target.open) refreshBackupTextPreview();
       });
