@@ -24,6 +24,14 @@ function copyIndexToWww() {
   fs.mkdirSync(wwwDir, { recursive: true });
   fs.copyFileSync(srcIndex, destIndex);
   console.log(`[prepare-android] 已複製 index.html -> www/index.html`);
+
+  const srcIcon = path.join(rootDir, 'assets', 'icon-only.png');
+  if (fs.existsSync(srcIcon)) {
+    const destAssetsDir = path.join(wwwDir, 'assets');
+    fs.mkdirSync(destAssetsDir, { recursive: true });
+    fs.copyFileSync(srcIcon, path.join(destAssetsDir, 'icon-only.png'));
+    console.log(`[prepare-android] 已複製 assets/icon-only.png -> www/assets/icon-only.png`);
+  }
 }
 
 function patchBuildGradle() {

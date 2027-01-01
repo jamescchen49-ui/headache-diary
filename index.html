@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>頭痛不投降・頭痛日記</title>
+  <link rel="icon" href="assets/icon-only.png" />
+  <link rel="apple-touch-icon" href="assets/icon-only.png" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Noto Sans TC -->
@@ -1206,36 +1208,40 @@
       <div class="pt-4 border-t border-beigeOdd space-y-3">
         <div class="text-xs font-black text-brickRed">💾 資料備份與還原</div>
         <p class="text-[11px] text-gray-500 leading-relaxed">
-          可使用「一鍵複製備份文字」貼到三星筆記或 LINE Keep 筆記保存，或「匯出 / 下載 .json 備份檔」留存檔案；還原時同時支援 .json、舊版 .txt 檔與貼上備份文字。
+          建議定期備份成 .json 檔案留存於手機或雲端；還原時同時支援 .json 與舊版 .txt 備份檔。
         </p>
 
-        <!-- 匯出備份 -->
+        <!-- 主要操作：備份 .json 檔案 + 匯入備份檔案還原 -->
         <div class="space-y-2">
-          <button id="btn-copy-backup" type="button"
+          <button id="btn-backup-json" type="button"
             class="w-full py-2.5 px-3 rounded-xl bg-violetMain hover:bg-violetDark text-white font-bold text-xs shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
-            <span>📋</span>
-            <span>一鍵複製備份文字</span>
+            <span>💾</span>
+            <span>備份 .json 檔案</span>
           </button>
 
-          <button id="btn-share-backup" type="button"
-            class="w-full py-2.5 px-3 rounded-xl bg-violetLight hover:bg-violetSoft/60 text-violetMain border border-violetSoft font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
-            <span>📤</span>
-            <span>匯出 / 另存 .json 檔案</span>
-          </button>
+          <label for="input-import-json"
+            class="w-full py-2.5 px-3 rounded-xl bg-brickRed hover:opacity-90 text-white font-bold text-xs shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>📂</span>
+            <span>匯入備份檔案還原 (.json / .txt)</span>
+            <input id="input-import-json" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" />
+          </label>
+        </div>
 
-          <button id="btn-export-json" type="button"
-            class="w-full py-2.5 px-3 rounded-xl bg-beigeBg hover:bg-beigeCard text-violetMain border border-beigeOdd font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
-            <span>📄</span>
-            <span>下載 .json 備份檔</span>
-          </button>
+        <!-- 進階：純文字備份與還原（預設收合） -->
+        <details id="backup-text-details" class="rounded-xl bg-beigeBg border border-beigeOdd p-2.5">
+          <summary class="text-[11px] font-bold text-violetMain cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
+            ▶ 進階：純文字備份與還原（複製／貼上）
+          </summary>
+          <div class="mt-3 pt-2.5 border-t border-beigeOdd/80 space-y-3">
+            <div class="space-y-2">
+              <button id="btn-copy-backup" type="button"
+                class="w-full py-2 px-3 rounded-xl bg-violetLight hover:bg-violetSoft/60 text-violetMain border border-violetSoft font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
+                <span>📋</span>
+                <span>一鍵複製備份文字</span>
+              </button>
 
-          <details id="backup-text-details" class="rounded-xl bg-beigeBg border border-beigeOdd p-2.5">
-            <summary class="text-[11px] font-bold text-violetMain cursor-pointer select-none">
-              展開檢視備份文字（可手動全選複製）
-            </summary>
-            <div class="mt-2 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] text-gray-500">可貼到三星筆記或 LINE Keep 筆記</span>
+                <span class="text-[10px] text-gray-500">可貼到三星筆記或 LINE Keep 筆記保存</span>
                 <button id="btn-select-backup-text" type="button"
                   class="px-2.5 py-1 rounded-lg bg-white border border-violetSoft text-violetMain font-bold text-[11px] active:scale-95 transition">
                   全選
@@ -1244,31 +1250,19 @@
               <textarea id="backup-export-text" readonly rows="4"
                 class="w-full p-2 rounded-lg bg-white border border-beigeOdd text-[11px] font-mono text-gray-700 leading-snug focus:outline-none focus:ring-2 focus:ring-violetMain"></textarea>
             </div>
-          </details>
-        </div>
 
-        <!-- 還原備份 -->
-        <div class="pt-3 border-t border-beigeOdd/80 space-y-2.5">
-          <div class="text-[11px] font-black text-violetMain">📥 還原備份資料</div>
-
-          <label for="input-import-json"
-            class="w-full py-2.5 px-3 rounded-xl bg-brickRed hover:opacity-90 text-white font-bold text-xs shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer">
-            <span>📂</span>
-            <span>匯入備份檔案還原 (.json / .txt)</span>
-            <input id="input-import-json" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" />
-          </label>
-
-          <div class="space-y-1.5">
-            <textarea id="backup-import-text" rows="3"
-              placeholder="或將先前保存的備份文字貼到這裡，再點下方按鈕還原..."
-              class="w-full p-2.5 rounded-xl bg-beigeBg border border-beigeOdd text-[11px] font-mono text-gray-700 leading-snug focus:outline-none focus:ring-2 focus:ring-brickRed"></textarea>
-            <button id="btn-import-backup-text" type="button"
-              class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-beigeBg text-brickRed border border-brickRed/60 font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
-              <span>🔄</span>
-              <span>貼上備份文字還原</span>
-            </button>
+            <div class="pt-2.5 border-t border-beigeOdd/80 space-y-1.5">
+              <textarea id="backup-import-text" rows="3"
+                placeholder="將先前保存的備份文字貼到這裡，再點下方按鈕還原..."
+                class="w-full p-2.5 rounded-xl bg-white border border-beigeOdd text-[11px] font-mono text-gray-700 leading-snug focus:outline-none focus:ring-2 focus:ring-brickRed"></textarea>
+              <button id="btn-import-backup-text" type="button"
+                class="w-full py-2 px-3 rounded-xl bg-white hover:bg-beigeCard text-brickRed border border-brickRed/60 font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
+                <span>🔄</span>
+                <span>貼上備份文字還原</span>
+              </button>
+            </div>
           </div>
-        </div>
+        </details>
       </div>
     </div>
   </div>
@@ -3044,71 +3038,15 @@
       }
     }
 
-    async function exportOrShareJsonBackup() {
+    async function backupJsonFile() {
       const backupText = buildBackupData();
       const filename = getBackupFilename();
 
       if (isCapNative && window.Capacitor && window.Capacitor.Plugins) {
         const { Filesystem, Share } = window.Capacitor.Plugins;
-        if (
-          Filesystem &&
-          typeof Filesystem.writeFile === 'function' &&
-          Share &&
-          typeof Share.share === 'function'
-        ) {
-          try {
-            const writeResult = await Filesystem.writeFile({
-              path: filename,
-              data: backupText,
-              directory: 'CACHE',
-              encoding: 'utf8'
-            });
-            const uri = writeResult && writeResult.uri;
-            if (uri) {
-              await Share.share({
-                title: filename,
-                url: uri
-              });
-              showToast('✅ 已開啟系統分享 / 另存 .json 檔案');
-              return;
-            }
-          } catch (err) {
-            const msg = String((err && (err.message || err.name)) || '');
-            if (/cancel|abort/i.test(msg)) return;
-            console.warn('Capacitor 原生分享失敗，自動退回網頁邏輯', err);
-          }
-        }
-      }
+        let savedToDocuments = false;
 
-      if (
-        typeof navigator !== 'undefined' &&
-        typeof navigator.share === 'function' &&
-        typeof navigator.canShare === 'function' &&
-        typeof File === 'function'
-      ) {
-        try {
-          const file = new File([backupText], filename, { type: 'application/json' });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: filename });
-            showToast('✅ 已開啟系統分享 / 另存 .json 檔案');
-            return;
-          }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-
-      const blob = new Blob([backupText], { type: 'application/json' });
-      triggerBlobDownload(blob, filename);
-      showToast('✅ 已匯出 .json 備份檔（可由 Acode 或檔案管理開啟另存）');
-    }
-
-    async function downloadJsonBackupFile() {
-      const backupText = buildBackupData();
-      const filename = getBackupFilename();
-
-      if (isCapNative && window.Capacitor && window.Capacitor.Plugins) {
-        const { Filesystem } = window.Capacitor.Plugins;
+        // 1. 先自動存入手機 Documents/HeadacheDiary/
         if (Filesystem && typeof Filesystem.writeFile === 'function') {
           try {
             await Filesystem.writeFile({
@@ -3118,17 +3056,51 @@
               encoding: 'utf8',
               recursive: true
             });
-            showToast('✅ 已存入「內部儲存空間 → Documents → HeadacheDiary」');
-            return;
+            savedToDocuments = true;
+            showToast('✅ 已存入手機「Documents → HeadacheDiary」');
           } catch (err) {
-            console.warn('Capacitor 原生存檔失敗，自動退回網頁下載邏輯', err);
+            console.warn('Capacitor 寫入 Documents 失敗', err);
           }
+
+          // 2. 同時寫入 CACHE 並喚起 Android 系統分享選單（可順手傳到 LINE 或雲端硬碟）
+          if (Share && typeof Share.share === 'function') {
+            try {
+              const cacheResult = await Filesystem.writeFile({
+                path: filename,
+                data: backupText,
+                directory: 'CACHE',
+                encoding: 'utf8'
+              });
+              const uri = cacheResult && cacheResult.uri;
+              if (uri) {
+                await Share.share({
+                  title: filename,
+                  url: uri
+                });
+                if (!savedToDocuments) {
+                  showToast('✅ 已開啟系統分享 / 另存 .json 檔案');
+                }
+                return;
+              }
+            } catch (err) {
+              const msg = String((err && (err.message || err.name)) || '');
+              if (/cancel|abort/i.test(msg)) {
+                return;
+              }
+              console.warn('Capacitor 系統分享失敗', err);
+            }
+          }
+        }
+
+        if (savedToDocuments) {
+          return;
         }
       }
 
-      const blob = new Blob([backupText], { type: 'application/octet-stream' });
+      // 一般瀏覽器／GitHub Pages 環境：標準 .json 檔案下載
+      const blob = new Blob([backupText], { type: 'application/json' });
       triggerBlobDownload(blob, filename);
-      showToast('✅ 已下載 .json 備份檔（預設於 Download 資料夾）');
+      showToast('✅ 已下載 .json 備份檔');
     }
 
     function requestBackupRestore(raw, sourceLabel, onRestored) {
@@ -3431,10 +3403,9 @@
         });
       });
 
-      // 備份匯出、複製、另存與匯入還原
+      // 備份匯出與匯入還原
+      document.getElementById('btn-backup-json').addEventListener('click', backupJsonFile);
       document.getElementById('btn-copy-backup').addEventListener('click', copyBackupText);
-      document.getElementById('btn-share-backup').addEventListener('click', exportOrShareJsonBackup);
-      document.getElementById('btn-export-json').addEventListener('click', downloadJsonBackupFile);
       document.getElementById('backup-text-details').addEventListener('toggle', (e) => {
         if (e.target.open) refreshBackupTextPreview();
       });

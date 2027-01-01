@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'index.html'
+      - 'assets/**'
       - 'package.json'
       - 'capacitor.config.json'
       - 'scripts/**'
@@ -39,11 +40,15 @@ jobs:
 
       - name: Prepare web assets (www/)
         run: |
-          mkdir -p www
+          mkdir -p www/assets
           cp index.html www/index.html
+          cp assets/icon-only.png www/assets/icon-only.png
 
       - name: Generate and sync Capacitor Android project
         run: npx cap add android && npx cap sync android
+
+      - name: Generate Android adaptive icons
+        run: npx capacitor-assets generate --android
 
       - name: Patch Android project (version, app name, print bridge)
         run: node scripts/prepare-android.mjs
