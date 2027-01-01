@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Capacitor generated web & native build directories
+www/
+android/
+
+# Android signing keys & build artifacts (never commit!)
+*.jks
+*.keystore
+key_base64.txt
+*.apk
+*.aab

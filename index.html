@@ -1293,6 +1293,7 @@
     // =========================================================
     const STORAGE_PROFILE_KEY = 'headache_diary_profile_v1';
     const STORAGE_RECORDS_KEY = 'headache_diary_records_v1';
+    const isCapNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 
     const PERIODS = [
       { key: 'morning', label: '上午' },
@@ -2839,7 +2840,11 @@
       // 等待 WebView 完成多頁排版後再呼叫系統列印，避免內容尚未就緒
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          window.print();
+          if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') {
+            window.AndroidPrint.print(document.title || '頭痛日記');
+          } else {
+            window.print();
+          }
         });
       });
     }
@@ -3043,6 +3048,38 @@
       const backupText = buildBackupData();
       const filename = getBackupFilename();
 
+      if (isCapNative && window.Capacitor && window.Capacitor.Plugins) {
+        const { Filesystem, Share } = window.Capacitor.Plugins;
+        if (
+          Filesystem &&
+          typeof Filesystem.writeFile === 'function' &&
+          Share &&
+          typeof Share.share === 'function'
+        ) {
+          try {
+            const writeResult = await Filesystem.writeFile({
+              path: filename,
+              data: backupText,
+              directory: 'CACHE',
+              encoding: 'utf8'
+            });
+            const uri = writeResult && writeResult.uri;
+            if (uri) {
+              await Share.share({
+                title: filename,
+                url: uri
+              });
+              showToast('✅ 已開啟系統分享 / 另存 .json 檔案');
+              return;
+            }
+          } catch (err) {
+            const msg = String((err && (err.message || err.name)) || '');
+            if (/cancel|abort/i.test(msg)) return;
+            console.warn('Capacitor 原生分享失敗，自動退回網頁邏輯', err);
+          }
+        }
+      }
+
       if (
         typeof navigator !== 'undefined' &&
         typeof navigator.share === 'function' &&
@@ -3066,9 +3103,30 @@
       showToast('✅ 已匯出 .json 備份檔（可由 Acode 或檔案管理開啟另存）');
     }
 
-    function downloadJsonBackupFile() {
+    async function downloadJsonBackupFile() {
+      const backupText = buildBackupData();
       const filename = getBackupFilename();
-      const blob = new Blob([buildBackupData()], { type: 'application/octet-stream' });
+
+      if (isCapNative && window.Capacitor && window.Capacitor.Plugins) {
+        const { Filesystem } = window.Capacitor.Plugins;
+        if (Filesystem && typeof Filesystem.writeFile === 'function') {
+          try {
+            await Filesystem.writeFile({
+              path: `HeadacheDiary/${filename}`,
+              data: backupText,
+              directory: 'DOCUMENTS',
+              encoding: 'utf8',
+              recursive: true
+            });
+            showToast('✅ 已存入「內部儲存空間 → Documents → HeadacheDiary」');
+            return;
+          } catch (err) {
+            console.warn('Capacitor 原生存檔失敗，自動退回網頁下載邏輯', err);
+          }
+        }
+      }
+
+      const blob = new Blob([backupText], { type: 'application/octet-stream' });
       triggerBlobDownload(blob, filename);
       showToast('✅ 已下載 .json 備份檔（預設於 Download 資料夾）');
     }
